@@ -1,0 +1,213 @@
+{
+  "name": "Tokenlane · Check this key’s remaining budget",
+  "nodes": [
+    {
+      "name": "Run sample",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "id": "80d675e0-3a54-5edf-b890-e539eb98c78e",
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Read my key",
+      "type": "@tokenlane/n8n-nodes-tokenlane.tokenlaneManagement",
+      "typeVersion": 1,
+      "id": "00ab9468-c8a8-51eb-8192-6d2276f123d1",
+      "position": [
+        235,
+        0
+      ],
+      "parameters": {
+        "resource": "own",
+        "operation": "own"
+      }
+    },
+    {
+      "name": "Check remaining budget",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "76857ea6-9eea-5c32-bf29-8c93f34f8842",
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const { limit, limit_remaining, usage_monthly, currency, expires_at } = $json;\nconst status = limit == null || limit_remaining == null ? 'no_key_limit' :\n  limit_remaining <= 0 ? 'exhausted' : limit_remaining <= limit / 5 ? 'review' : 'ok';\nreturn [{json:{status, currency, limit, remaining: limit_remaining, monthlyUsage:usage_monthly, expiresAt:expires_at}}];"
+      }
+    },
+    {
+      "name": "Route by status",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "id": "a7b4bdbe-f853-5bf6-b34c-892868e4023d",
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 3,
+        "output": "={{ $json.status === 'ok' ? 0 : $json.status === 'no_key_limit' ? 1 : 2 }}"
+      }
+    },
+    {
+      "name": "Within limit",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "id": "0c1d364b-eb91-5bfe-9d32-26311abe48f1",
+      "position": [
+        990,
+        -185
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "72fd3428-6b31-4267-b0f9-cfbd0824ac86",
+              "name": "nextStep",
+              "type": "string",
+              "value": "Within limit"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "name": "No key limit",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "id": "0815869d-68b1-589f-befc-0f119f726b4e",
+      "position": [
+        990,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9c6d61f0-031d-495b-a244-645d897f18a5",
+              "name": "nextStep",
+              "type": "string",
+              "value": "No key limit"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "name": "Review budget",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "id": "eba69438-80b6-5910-8ce8-32911ec0ff6b",
+      "position": [
+        990,
+        185
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "49169b86-b2e3-4f6d-b4b3-c8f0ec6ef0b7",
+              "name": "nextStep",
+              "type": "string",
+              "value": "Review budget"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "name": "Key budget",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "id": "e6bdde95-792a-54f4-97a2-3ce3a63976f2",
+      "position": [
+        -74,
+        -460
+      ],
+      "parameters": {
+        "width": 1190,
+        "height": 190,
+        "content": "## My inference key · Read only\nUse the regular Tokenlane API credential. Check the key cap before running a scheduled job. The review branch catches exhausted budgets or 20% or less remaining. Workspace limits and credit balance may still apply.",
+        "color": 7
+      }
+    }
+  ],
+  "connections": {
+    "Run sample": {
+      "main": [
+        [
+          {
+            "node": "Read my key",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read my key": {
+      "main": [
+        [
+          {
+            "node": "Check remaining budget",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check remaining budget": {
+      "main": [
+        [
+          {
+            "node": "Route by status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by status": {
+      "main": [
+        [
+          {
+            "node": "Within limit",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No key limit",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Review budget",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

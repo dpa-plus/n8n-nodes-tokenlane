@@ -1,0 +1,122 @@
+{
+  "name": "Tokenlane · Workspace monitoring",
+  "nodes": [
+    {
+      "name": "Run sample",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "id": "5e8a496b-54ac-5932-a970-4555bf491ea5",
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "List workspaces",
+      "type": "@tokenlane/n8n-nodes-tokenlane.tokenlaneManagement",
+      "typeVersion": 1,
+      "id": "bd9d94aa-69ee-5c89-bb27-b457633fb7f7",
+      "position": [
+        245,
+        0
+      ],
+      "parameters": {
+        "resource": "workspace",
+        "operation": "workspaces"
+      }
+    },
+    {
+      "name": "Spend this month",
+      "type": "@tokenlane/n8n-nodes-tokenlane.tokenlaneManagement",
+      "typeVersion": 1,
+      "id": "2a27b290-907d-5c79-b937-9719675a3cab",
+      "position": [
+        555,
+        -130
+      ],
+      "parameters": {
+        "resource": "monitor",
+        "operation": "usage",
+        "period": "this_month",
+        "filters": {
+          "workspaceId": "={{ $json.id }}",
+          "timeZone": "Europe/Berlin"
+        }
+      }
+    },
+    {
+      "name": "Failed requests",
+      "type": "@tokenlane/n8n-nodes-tokenlane.tokenlaneManagement",
+      "typeVersion": 1,
+      "id": "ca5ef961-f70a-5c24-8b9d-cfb8788cc2fd",
+      "position": [
+        555,
+        165
+      ],
+      "parameters": {
+        "resource": "monitor",
+        "operation": "requests",
+        "period": "past_24_hours",
+        "status": "failed",
+        "returnAll": false,
+        "count": 20,
+        "filters": {
+          "workspaceId": "={{ $json.id }}"
+        }
+      }
+    },
+    {
+      "name": "Workspace reporting",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "id": "59e06e46-02e4-5f67-8233-98d8b12116a3",
+      "position": [
+        -70,
+        -400
+      ],
+      "parameters": {
+        "width": 840,
+        "height": 180,
+        "content": "## Workspace monitoring · Read only\nUse a separate Tokenlane Management API credential. Leave key changes disabled. Each workspace yields a monthly summary and up to 20 failed requests from the last 24 hours. An empty error branch is normal.",
+        "color": 7
+      }
+    }
+  ],
+  "connections": {
+    "Run sample": {
+      "main": [
+        [
+          {
+            "node": "List workspaces",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List workspaces": {
+      "main": [
+        [
+          {
+            "node": "Spend this month",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Failed requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

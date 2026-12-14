@@ -1,0 +1,271 @@
+{
+  "name": "Tokenlane · Search documents and rerank results",
+  "nodes": [
+    {
+      "name": "Run sample",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "id": "4f79b821-a2ec-5cdd-8144-ebb151680962",
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Sample documents",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "2a3d8ac9-9727-5ab7-8ab4-0918aa16a205",
+      "position": [
+        190,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return ['Offices close at 5 PM.','Project Birch ships on 18 March.','A replacement key takes three days.'].map(text=>({json:{text}}));"
+      }
+    },
+    {
+      "name": "Index documents",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "id": "6a608201-9d65-5702-97f2-47a287552412",
+      "position": [
+        410,
+        0
+      ],
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "id",
+          "value": "=tokenlane-demo-{{ $execution.id }}"
+        },
+        "clearStore": true,
+        "options": {}
+      }
+    },
+    {
+      "name": "Load text",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "id": "eac6b8a6-0397-5dc8-b042-03858233ed27",
+      "position": [
+        665,
+        260
+      ],
+      "parameters": {
+        "dataType": "json",
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.text }}",
+        "textSplittingMode": "simple",
+        "options": {}
+      }
+    },
+    {
+      "name": "Search once",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "id": "f4b7c784-e4a1-5c59-85d6-de8cf45658fd",
+      "position": [
+        780,
+        0
+      ],
+      "parameters": {
+        "maxItems": 1
+      }
+    },
+    {
+      "name": "Find launch date",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "id": "0b697b94-f29d-519a-a513-53bc51fc86e0",
+      "position": [
+        1000,
+        0
+      ],
+      "parameters": {
+        "mode": "load",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "id",
+          "value": "=tokenlane-demo-{{ $execution.id }}"
+        },
+        "prompt": "When will Project Birch ship?",
+        "topK": 3,
+        "useReranker": true,
+        "options": {}
+      }
+    },
+    {
+      "name": "Embed documents",
+      "type": "@tokenlane/n8n-nodes-tokenlane.tokenlaneEmbeddings",
+      "typeVersion": 1,
+      "id": "77da68fd-7395-54d8-808c-eb4d7a08374b",
+      "position": [
+        420,
+        260
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "baai/bge-m3",
+          "cachedResultName": "baai/bge-m3"
+        },
+        "batchSize": 2
+      }
+    },
+    {
+      "name": "Embed query",
+      "type": "@tokenlane/n8n-nodes-tokenlane.tokenlaneEmbeddings",
+      "typeVersion": 1,
+      "id": "70038ea6-f805-597e-a25e-56ca69433dad",
+      "position": [
+        1000,
+        260
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "baai/bge-m3",
+          "cachedResultName": "baai/bge-m3"
+        },
+        "batchSize": 2
+      }
+    },
+    {
+      "name": "Rerank matches",
+      "type": "@tokenlane/n8n-nodes-tokenlane.tokenlaneReranker",
+      "typeVersion": 1,
+      "id": "bc9dd9df-b8b2-544a-b821-5acd66addf80",
+      "position": [
+        1240,
+        260
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "baai/bge-reranker-v2-m3",
+          "cachedResultName": "baai/bge-reranker-v2-m3"
+        },
+        "topN": 1
+      }
+    },
+    {
+      "name": "Index and retrieve",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "id": "75591708-6efc-5f33-9ab5-a3e7a2b5031c",
+      "position": [
+        -64,
+        -210
+      ],
+      "parameters": {
+        "width": 1472,
+        "height": 170,
+        "content": "## Semantic search with Tokenlane\nSelect the same credential in all three Tokenlane nodes. The two embedding nodes must use the same model. Search retrieves three candidates and the reranker selects one. Expect the shipping date of Project Birch.",
+        "color": 7
+      }
+    }
+  ],
+  "connections": {
+    "Run sample": {
+      "main": [
+        [
+          {
+            "node": "Sample documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample documents": {
+      "main": [
+        [
+          {
+            "node": "Index documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load text": {
+      "ai_document": [
+        [
+          {
+            "node": "Index documents",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Index documents": {
+      "main": [
+        [
+          {
+            "node": "Search once",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search once": {
+      "main": [
+        [
+          {
+            "node": "Find launch date",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embed documents": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Index documents",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embed query": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Find launch date",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rerank matches": {
+      "ai_reranker": [
+        [
+          {
+            "node": "Find launch date",
+            "type": "ai_reranker",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

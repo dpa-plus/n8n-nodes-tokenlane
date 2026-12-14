@@ -1,0 +1,196 @@
+{
+  "name": "Tokenlane · Route by decision confidence",
+  "nodes": [
+    {
+      "name": "Run sample",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "id": "28c150ef-f564-5e4c-9729-31a42fdc15d0",
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Decide request type",
+      "type": "@tokenlane/n8n-nodes-tokenlane.tokenlane",
+      "typeVersion": 1,
+      "id": "1766716d-c73e-5682-9d79-25b231eda908",
+      "position": [
+        245,
+        0
+      ],
+      "parameters": {
+        "operation": "classify",
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "tokenlane/decisions",
+          "cachedResultName": "tokenlane/decisions"
+        },
+        "text": "Please resend the invoice for my last order.",
+        "instructions": "Which team should handle the request?",
+        "choices": {
+          "values": [
+            {
+              "label": "billing",
+              "meaning": "Invoices, payments and refunds"
+            },
+            {
+              "label": "support",
+              "meaning": "Technical issues and bugs"
+            },
+            {
+              "label": "other",
+              "meaning": "Neither or unclear"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Route by confidence",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "id": "bfe07f76-7ec0-5865-81fb-c213ea65ef07",
+      "position": [
+        510,
+        0
+      ],
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 3,
+        "output": "={{ $json.confidence >= 0.8 && $json.choice === 'billing' ? 0 : $json.confidence >= 0.8 && $json.choice === 'support' ? 1 : 2 }}"
+      }
+    },
+    {
+      "name": "Billing",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "id": "78b50937-30cc-5bb2-985b-d5c8670113dc",
+      "position": [
+        780,
+        -180
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e5bad787-7b5e-48e6-967e-4f20134f8f2f",
+              "name": "queue",
+              "type": "string",
+              "value": "Billing"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "name": "Support",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "id": "9c3a9036-5ffb-54fe-b010-90acd878349d",
+      "position": [
+        780,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c2501b93-40b5-4b20-9d97-e324a6aba2b0",
+              "name": "queue",
+              "type": "string",
+              "value": "Support"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "name": "Manual review",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "id": "ed6fc344-5185-530e-80cd-cc390e98d2de",
+      "position": [
+        780,
+        180
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "aac62b90-26ae-4aaf-a2cc-f54e602daebd",
+              "name": "queue",
+              "type": "string",
+              "value": "Manual review"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Run sample": {
+      "main": [
+        [
+          {
+            "node": "Decide request type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decide request type": {
+      "main": [
+        [
+          {
+            "node": "Route by confidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by confidence": {
+      "main": [
+        [
+          {
+            "node": "Billing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Support",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manual review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

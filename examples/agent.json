@@ -1,0 +1,129 @@
+{
+  "name": "Tokenlane · Chat with an AI Agent",
+  "nodes": [
+    {
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "id": "d672a295-5bce-59a6-87e6-f458241610ba",
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "public": false,
+        "options": {}
+      },
+      "webhookId": "017ed6dd-f366-4b30-9a5e-c00112a878dc"
+    },
+    {
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "id": "3986ddbb-be6f-5848-a487-f98361c2b995",
+      "position": [
+        300,
+        0
+      ],
+      "parameters": {
+        "promptType": "auto",
+        "options": {
+          "systemMessage": "Help the purchasing team check quantities. Use the calculator for arithmetic. Ask for missing information before calculating."
+        }
+      }
+    },
+    {
+      "name": "Tokenlane Chat Model",
+      "type": "@tokenlane/n8n-nodes-tokenlane.tokenlaneChatModel",
+      "typeVersion": 1,
+      "id": "a4ed0e56-a618-5282-82a8-279af189e9dd",
+      "position": [
+        280,
+        245
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "tokenlane/allround",
+          "cachedResultName": "tokenlane/allround"
+        },
+        "options": {
+          "maxTokens": 1500,
+          "providerRouting": {
+            "allowFallbacks": true
+          }
+        }
+      }
+    },
+    {
+      "name": "Calculator",
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "id": "f55f1209-0185-57cc-8040-4492258ea9d8",
+      "position": [
+        545,
+        245
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Getting started",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "id": "12150809-4aed-5eb1-8af3-c60c6caff602",
+      "position": [
+        -60,
+        -220
+      ],
+      "parameters": {
+        "width": 820,
+        "height": 170,
+        "content": "## Tokenlane Chat Model\nSelect your Tokenlane credential in the model node. Open chat and ask: “We received 18 of 20 cartons. Two of those 18 are damaged. How many can we use?”",
+        "color": 7
+      }
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tokenlane Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

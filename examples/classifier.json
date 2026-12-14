@@ -1,0 +1,138 @@
+{
+  "name": "Tokenlane · Classify customer requests",
+  "nodes": [
+    {
+      "name": "Run sample",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "id": "a96032cc-4475-5348-abed-c71cc5720a1e",
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Text Classifier",
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "id": "92e1971a-cc19-5e62-8e10-cc818acb066b",
+      "position": [
+        270,
+        0
+      ],
+      "parameters": {
+        "inputText": "I need a copy of my invoice.",
+        "categories": {
+          "categories": [
+            {
+              "category": "Billing",
+              "description": "Invoices or pricing"
+            },
+            {
+              "category": "Support",
+              "description": "Technical help"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Tokenlane Chat Model",
+      "type": "@tokenlane/n8n-nodes-tokenlane.tokenlaneChatModel",
+      "typeVersion": 1,
+      "id": "b2344bc9-0b5b-55ed-85e3-04c32288ae5e",
+      "position": [
+        310,
+        230
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "deepseek/deepseek-v4.1-flash-1017",
+          "cachedResultName": "deepseek/deepseek-v4.1-flash-1017"
+        },
+        "options": {
+          "maxTokens": 1600
+        }
+      }
+    },
+    {
+      "name": "Billing",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "9e135dbe-ae8a-50be-8716-f2f369148256",
+      "position": [
+        680,
+        -110
+      ],
+      "parameters": {
+        "jsCode": "return [{json:{queue:'Billing'}}];"
+      }
+    },
+    {
+      "name": "Support",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "0ed01d7c-0185-5b9e-8e9f-c0b454a27846",
+      "position": [
+        680,
+        110
+      ],
+      "parameters": {
+        "jsCode": "return [{json:{queue:'Support'}}];"
+      }
+    }
+  ],
+  "connections": {
+    "Run sample": {
+      "main": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tokenlane Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Classifier": {
+      "main": [
+        [
+          {
+            "node": "Billing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Support",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

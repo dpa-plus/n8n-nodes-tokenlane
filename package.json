@@ -1,0 +1,54 @@
+{
+  "name": "@tokenlane/n8n-nodes-tokenlane",
+  "version": "0.3.2",
+  "description": "Tokenlane chat, embeddings, reranking, document and speech processing, decisions, redaction and workspace management for n8n.",
+  "scripts": {
+    "build": "n8n-node build",
+    "lint": "n8n-node lint",
+    "test": "node --test tests/*.test.cjs"
+  },
+  "keywords": [
+    "n8n-community-node-package"
+  ],
+  "author": {
+    "name": "Tokenlane",
+    "email": "info@dpa.plus"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@n8n/node-cli": "^1.5.6",
+    "n8n-workflow": "^3.5.3",
+    "typescript": "^5.9.3",
+    "@n8n/ai-node-sdk": "1.5.6"
+  },
+  "homepage": "https://tokenlane.de/",
+  "publishConfig": { "access": "public", "provenance": true },
+  "files": [
+    "dist/nodes",
+    "dist/credentials"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dpa-plus/n8n-nodes-tokenlane.git"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*",
+    "@n8n/ai-node-sdk": "*"
+  },
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "nodes": [
+      "dist/nodes/Tokenlane/Tokenlane.node.js",
+      "dist/nodes/TokenlaneChatModel/TokenlaneChatModel.node.js",
+      "dist/nodes/TokenlaneEmbeddings/TokenlaneEmbeddings.node.js",
+      "dist/nodes/TokenlaneReranker/TokenlaneReranker.node.js",
+      "dist/nodes/TokenlaneManagement/TokenlaneManagement.node.js"
+    ],
+    "credentials": [
+      "dist/credentials/TokenlaneApi.credentials.js",
+      "dist/credentials/TokenlaneManagementApi.credentials.js"
+    ],
+    "aiNodeSdkVersion": 1
+  }
+}
