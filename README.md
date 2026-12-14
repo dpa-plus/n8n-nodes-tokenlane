@@ -1,16 +1,56 @@
-# Tokenlane for n8n
+<p align="center">
+  <a href="https://tokenlane.de/"><img src="https://raw.githubusercontent.com/dpa-plus/n8n-nodes-tokenlane/main/.github/assets/tokenlane.png" width="100%" alt="Tokenlane for n8n" /></a>
+</p>
 
-Use [Tokenlane](https://tokenlane.de/) for chat, document processing, semantic search and workspace monitoring in n8n. A workspace inference key is enough for all AI operations. Organization reporting and key administration use a separate management credential.
+<p align="center">
+  <a href="#install-on-self-hosted-n8n"><strong>Install</strong></a> &nbsp;·&nbsp; <a href="#example-workflows"><strong>Workflows</strong></a> &nbsp;·&nbsp; <a href="https://www.npmjs.com/package/@tokenlane/n8n-nodes-tokenlane"><strong>npm</strong></a> &nbsp;·&nbsp; <a href="https://tokenlane.de/docs"><strong>Tokenlane docs</strong></a>
+</p>
+
+Connect an AI Agent, process a PDF or search a knowledge base with a single Tokenlane inference key. Organization reporting uses a separate management key.
 
 ## Install on self-hosted n8n
 
-Open **Settings → Community nodes → Install**, enter `@tokenlane/n8n-nodes-tokenlane` and follow the [n8n installation instructions](https://docs.n8n.io/integrations/community-nodes/installation/). This package was tested on n8n 3.5.8 with AI Node SDK 1.5.6. Verification by n8n is pending submission. Earlier versions and n8n Cloud have not been tested.
+1. Open **Settings → Community nodes → Install** on an instance that allows installing community packages from npm.
+2. Enter the package name below, review the source and install it.
+3. Add **Tokenlane Chat Model** to an **AI Agent** and create a **Tokenlane API** credential with a dedicated workspace key.
+
+```text
+@tokenlane/n8n-nodes-tokenlane
+```
+
+Tested on self-hosted n8n 3.5.8 with AI Node SDK 1.5.6. Community verification is pending. See the [installation guide](https://docs.n8n.io/integrations/community-nodes/installation/) for instance requirements.
+
+## Choose a node
+
+| Node | Use it to |
+| --- | --- |
+| [Tokenlane Chat Model](#start-with-an-agent) | Supply a model to an agent, chain, classifier or extractor |
+| [Tokenlane](#tokenlane-actions) | Read PDFs, transcribe audio, classify text, extract fields or redact personal data |
+| [Embeddings Tokenlane](#retrieval) | Index documents and embed queries for a vector store |
+| [Reranker Tokenlane](#retrieval) | Sort retrieved passages by relevance |
+| [Tokenlane Management](#tokenlane-management) | Check a key budget, monitor workspaces or manage inference keys |
 
 ## Start with an agent
 
-1. Add **AI Agent** and choose **Tokenlane Chat Model** from the Chat Model connector. Open a **Tokenlane API** credential and enter a dedicated inference key with a spending limit. Credential validation calls GET /v1/key without generating text.
-2. Keep **Tokenlane Allround** to let the gateway select a model, or search for a model by name or ID. For agents, choose a model with tool support. Use **By ID** to enter a fixed ID or an expression. The catalog is not an entitlement list. Workspace and key policies still apply at execution.
-3. Connect the Calculator tool, open the chat and ask it to multiply 147 by 23. The expected result is 3381. The model also connects to Basic LLM Chain, Text Classifier and Information Extractor.
+1. Keep **Tokenlane Allround** for automatic model selection or search the live catalog for a model with tool support. Use **By ID** for a fixed ID or an expression.
+2. Connect **Calculator**, open the chat and ask the agent to multiply 147 by 23. Check that the tool ran and the answer is **3381**.
+3. To use Tokenlane itself as a tool, connect **Tokenlane** to the agent’s Tool input and select an action. For sensitive data, redact the input before it reaches the agent.
+
+The credential test calls `GET /v1/key` without generating text. Workspace and key permissions are checked when the workflow runs.
+
+## Example workflows
+
+Import an example from the repository's [examples](examples/) folder. All workflows start inactive and contain no credentials. Use Tokenlane API for inference and the personal budget example. Workspace reporting uses Tokenlane Management API.
+
+- [AI Agent and Calculator](examples/agent.json) — try the private chat from the n8n editor.
+- [Basic LLM Chain](examples/chain.json) — use a pinned model ID, reasoning effort and price routing.
+- [Text Classifier](examples/classifier.json) — use the chat model in a built-in classifier.
+- [Decisions and Switch](examples/decisions.json) — send uncertain cases to manual review.
+- [Vector search](examples/rag.json) — index three synthetic documents with BGE-M3, retrieve and rerank with a separate model. The in-memory store is for demonstration only.
+- [Personal budget](examples/budget.json) — review remaining funds with your inference key.
+- [Workspace monitoring](examples/management.json) — compare monthly usage and inspect recent failures with management credentials.
+
+For examples that use built-in HTTP Request nodes, see [invoice extraction and support routing](https://github.com/dpa-plus/tokenlane-examples/tree/main/n8n).
 
 ## Chat settings
 
@@ -32,7 +72,7 @@ Connect **Embeddings Tokenlane** to the embedding input of a vector store. Use t
 | Classify Text | Text, instructions and named choices | Decisions result with choice, confidence and probabilities. Route with Switch or If. |
 | Redact Personal Data | Text | Masked text and detected entities. Review outputs before further use. |
 
-The dedicated classification action calls /v1/systemone. The built-in n8n Text Classifier uses a chat model instead. Each action filters the model picker to its own API. All requests use https://api.tokenlane.de/v1. See the [API reference](https://tokenlane.de/docs).
+The dedicated classification action calls `/v1/systemone`. The built-in n8n Text Classifier uses a chat model instead. Each action filters the model picker to its own API. Inference requests use `https://api.tokenlane.de/v1`. See the [API reference](https://tokenlane.de/docs).
 
 ## Data and costs
 
@@ -73,14 +113,8 @@ Move the secret into your secret manager. Keep both private files out of workflo
 
 Run `npm ci`, `npm run build`, `npm test` and `npm run lint`. Run `node tests/provider.test.cjs --catalog` for the public catalog check and `npx @n8n/scan-community-package .` for a local package scan. No publication is performed by these commands.
 
-## Example workflows
+---
 
-Import an example from the repository's [examples](examples/) folder. All workflows start inactive and contain no credentials. Use Tokenlane API for inference and the personal budget example. Workspace reporting uses Tokenlane Management API.
+[Tokenlane](https://tokenlane.de/) · [Integration examples](https://github.com/dpa-plus/tokenlane-examples) · [Report an issue](https://github.com/dpa-plus/n8n-nodes-tokenlane/issues)
 
-- [AI Agent and Calculator](examples/agent.json) — try the private chat from the n8n editor.
-- [Basic LLM Chain](examples/chain.json) — use a pinned model ID, reasoning effort and price routing.
-- [Text Classifier](examples/classifier.json) — use the chat model in a built-in classifier.
-- [Decisions and Switch](examples/decisions.json) — send uncertain cases to manual review.
-- [Vector search](examples/rag.json) — index three synthetic documents with BGE-M3, retrieve and rerank with a separate model. The in-memory store is for demonstration only.
-- [Personal budget](examples/budget.json) — review remaining funds with your inference key.
-- [Workspace monitoring](examples/management.json) — compare monthly usage and inspect recent failures with management credentials.
+Keep keys, prompts and customer data out of public issues.
