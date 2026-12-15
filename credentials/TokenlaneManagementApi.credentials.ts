@@ -14,7 +14,7 @@ export class TokenlaneManagementApi implements ICredentialType {
 	} as const;
 	documentationUrl = 'https://tokenlane.de/docs/guides/authentication';
 	restrictToSupportedNodes = true as const;
-	supportedNodes = ['@tokenlane/n8n-nodes-tokenlane.tokenlaneManagement'];
+	supportedNodes = ['@tokenlane/n8n-nodes-tokenlane.tokenlane'];
 	properties: INodeProperties[] = [
 		{
 			displayName: 'Management Key',

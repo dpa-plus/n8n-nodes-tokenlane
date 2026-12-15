@@ -14,8 +14,8 @@
     },
     {
       "name": "List workspaces",
-      "type": "@tokenlane/n8n-nodes-tokenlane.tokenlaneManagement",
-      "typeVersion": 1,
+      "type": "@tokenlane/n8n-nodes-tokenlane.tokenlane",
+      "typeVersion": 1.1,
       "id": "bd9d94aa-69ee-5c89-bb27-b457633fb7f7",
       "position": [
         245,
@@ -28,8 +28,8 @@
     },
     {
       "name": "Spend this month",
-      "type": "@tokenlane/n8n-nodes-tokenlane.tokenlaneManagement",
-      "typeVersion": 1,
+      "type": "@tokenlane/n8n-nodes-tokenlane.tokenlane",
+      "typeVersion": 1.1,
       "id": "2a27b290-907d-5c79-b937-9719675a3cab",
       "position": [
         555,
@@ -47,8 +47,8 @@
     },
     {
       "name": "Failed requests",
-      "type": "@tokenlane/n8n-nodes-tokenlane.tokenlaneManagement",
-      "typeVersion": 1,
+      "type": "@tokenlane/n8n-nodes-tokenlane.tokenlane",
+      "typeVersion": 1.1,
       "id": "ca5ef961-f70a-5c24-8b9d-cfb8788cc2fd",
       "position": [
         555,

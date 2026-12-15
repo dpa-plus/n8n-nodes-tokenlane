@@ -1,12 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {
-	TokenlaneManagement,
-} = require('../dist/nodes/TokenlaneManagement/TokenlaneManagement.node');
+const { Tokenlane } = require('../dist/nodes/Tokenlane/Tokenlane.node');
 const {
 	TokenlaneManagementApi,
 } = require('../dist/credentials/TokenlaneManagementApi.credentials');
-const node = new TokenlaneManagement();
+const node = new Tokenlane();
 const wsp = 'wsp_01k7tm3w8vfz6b2r4m9q5xyz7c';
 const key = 'key_01k7tm3w8vfz6b2r4m9q5xyz7c';
 const base = {
@@ -22,7 +20,7 @@ function ctx(params, request, options = {}) {
 	return {
 		getNode: () => ({
 			name: 'Management',
-			type: '@tokenlane/n8n-nodes-tokenlane.tokenlaneManagement',
+			type: '@tokenlane/n8n-nodes-tokenlane.tokenlane',
 			parameters: params,
 			retryOnFail: options.retry,
 		}),
@@ -53,9 +51,21 @@ async function run(params, request, options) {
 }
 test('management never becomes a tool, its credential has only one allowed node', () => {
 	const c = new TokenlaneManagementApi();
-	assert.equal(node.description.usableAsTool, undefined);
+	const tool = node.description.usableAsTool.replacements;
+	assert.deepEqual(
+		tool.credentials.map((c) => c.name),
+		['tokenlaneApi'],
+	);
+	assert.equal(
+		tool.properties.some((p) => p.name === 'resource'),
+		false,
+	);
+	assert.deepEqual(
+		tool.properties.find((p) => p.name === 'operation').options.map((o) => o.value),
+		['transcribe', 'read', 'classify', 'extract', 'redact'],
+	);
 	assert.equal(c.restrictToSupportedNodes, true);
-	assert.deepEqual(c.supportedNodes, ['@tokenlane/n8n-nodes-tokenlane.tokenlaneManagement']);
+	assert.deepEqual(c.supportedNodes, ['@tokenlane/n8n-nodes-tokenlane.tokenlane']);
 	assert.equal(c.properties.find((x) => x.name === 'allowWrites').default, false);
 });
 test('own limits use the inference host and do not expose identity or a secret', async () => {
@@ -333,4 +343,106 @@ test('credit reads omit billing details and payment links', async () => {
 		}),
 	);
 	assert.deepEqual(transactions, [{ id: 'one', amount: '1' }]);
+});
+
+test('n8n can insert Tool Description without changing the regular action node', () => {
+	const tool = new Tokenlane().description.usableAsTool.replacements;
+	tool.properties.unshift({ name: 'toolDescription' });
+	const regular = new Tokenlane().description;
+	assert.equal(
+		regular.properties.some((f) => f.name === 'toolDescription'),
+		false,
+	);
+	assert.equal(regular.properties.find((f) => f.name === 'resource').default, 'inference');
+	assert.equal(
+		regular.usableAsTool.replacements.properties.some((f) => f.name === 'toolDescription'),
+		false,
+	);
+});
+
+test('rejects forged agent actions and mismatched resources before fetching credentials', async () => {
+	let calls = 0;
+	for (const [suffix, resource, operation] of [
+		['Tool', 'credits', 'balance'],
+		['Tool', 'own', 'own'],
+		['Tool', 'keys', 'disable'],
+		['', 'workspace', 'balance'],
+		['', 'credits', 'disable'],
+		['', 'unknown', 'usage'],
+	]) {
+		const c = ctx({ resource, operation, confirm: true }, () => {
+			calls++;
+		});
+		c.getNode = () => ({ type: '@tokenlane/n8n-nodes-tokenlane.tokenlane' + suffix });
+		c.getCredentials = async () => {
+			calls++;
+			return { allowWrites: true };
+		};
+		await assert.rejects(
+			node.execute.call(c),
+			/regular Tokenlane workflow node|matching credential and operation/,
+		);
+		if (suffix)
+			await assert.rejects(
+				node.methods.listSearch.workspaceSearch.call(c),
+				/regular Tokenlane workflow node/,
+			);
+	}
+	assert.equal(calls, 0);
+});
+
+test('one action node and three model nodes ship, with matching resource credentials', () => {
+	const paths = require('../package.json').n8n.nodes;
+	assert.deepEqual(
+		paths.map((p) => p.split('/').pop()).sort(),
+		['Tokenlane', 'TokenlaneChatModel', 'TokenlaneEmbeddings', 'TokenlaneReranker'].map(
+			(n) => n + '.node.js',
+		),
+	);
+	const resources = node.description.properties.find((p) => p.name === 'resource').options;
+	for (const { value } of resources) {
+		const creds = node.description.credentials.filter((c) =>
+			c.displayOptions.show.resource.includes(value),
+		);
+		assert.deepEqual(
+			creds.map((c) => c.name),
+			[value === 'own' || value === 'inference' ? 'tokenlaneApi' : 'tokenlaneManagementApi'],
+		);
+		const operations = node.description.properties.filter(
+			(p) => p.name === 'operation' && p.displayOptions.show.resource.includes(value),
+		);
+		assert.equal(operations.length, 1);
+		assert(operations[0].options.some((o) => o.value === operations[0].default));
+	}
+});
+test('switching AI tasks cannot carry an OCR model into text classification', () => {
+	const fields = node.description.properties.filter(
+		(f) => f.type === 'resourceLocator' && f.displayOptions.show.resource?.includes('inference'),
+	);
+	const namesFor = (v) =>
+		fields.filter((f) => f.displayOptions.show['@version']?.includes(v)).map((f) => f.name);
+	assert.deepEqual(namesFor(1), Array(5).fill('model'));
+	assert.equal(new Set(namesFor(1.1)).size, 5);
+});
+
+test('migration changes only the legacy node type and preserves credential references and links', () => {
+	const { migrate } = require('../scripts/migrate-workflow.cjs');
+	const original = {
+		nodes: [
+			{
+				name: 'Report',
+				type: '@tokenlane/n8n-nodes-tokenlane.tokenlaneManagement',
+				typeVersion: 1,
+				parameters: { resource: 'monitor', operation: 'usage' },
+				credentials: { tokenlaneManagementApi: { id: 'reference' } },
+			},
+			{ name: 'Other', type: 'other.tokenlaneManagement', parameters: {} },
+		],
+		connections: { Report: { main: [[{ node: 'Other', type: 'main', index: 0 }]] } },
+	};
+	const copy = structuredClone(original);
+	assert.equal(migrate([copy]), 1);
+	original.nodes[0].type = '@tokenlane/n8n-nodes-tokenlane.tokenlane';
+	assert.deepEqual(copy, original);
+	assert.equal(migrate(copy), 0);
 });

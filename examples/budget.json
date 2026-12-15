@@ -14,8 +14,8 @@
     },
     {
       "name": "Read my key",
-      "type": "@tokenlane/n8n-nodes-tokenlane.tokenlaneManagement",
-      "typeVersion": 1,
+      "type": "@tokenlane/n8n-nodes-tokenlane.tokenlane",
+      "typeVersion": 1.1,
       "id": "00ab9468-c8a8-51eb-8192-6d2276f123d1",
       "position": [
         235,

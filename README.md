@@ -20,13 +20,25 @@ Connect an AI Agent, process a PDF or search a knowledge base with a single Toke
 
 Tested on self-hosted n8n 3.5.8 with AI Node SDK 1.5.6. Community verification is pending. See the [installation guide](https://docs.n8n.io/integrations/community-nodes/installation/) for instance requirements.
 
+## Upgrading from 0.3.x
+
+Version 0.4.0 combines AI tasks and administration in **Tokenlane**. Existing inference nodes and agent tools keep their model IDs. The separate **Tokenlane Management** node has been removed. Before upgrading, export affected workflows and keep a backup of the original JSON.
+
+For each old management node, change only its node `type` from `@tokenlane/n8n-nodes-tokenlane.tokenlaneManagement` to `@tokenlane/n8n-nodes-tokenlane.tokenlane`. Keep the name, version, resource, operation, connections and credential references. Alternatively, run the [local migration helper](scripts/migrate-workflow.cjs) from this repository with Node.js:
+
+```sh
+node scripts/migrate-workflow.cjs original.json migrated.json
+```
+
+The helper writes a new file only when it finds legacy management nodes. Keep exports private. Import into a test workflow on 0.4.0, check credential assignments and test read operations before replacing the original. Leave key changes disabled until reviewed.
+
 ## Video walkthrough
 
 A shipment arrives with crushed boxes. Follow the delivery note and voice memo through extraction, redaction and a policy search in one continuous n8n session.
 
 [![Watch the English walkthrough](https://cdn.prozesshub.eu/assets/clients/dpa/videos/tutorials/tokenlane-n8n/tokenlane-n8n-en-v1-thumbnail.jpg)](https://cdn.prozesshub.eu/assets/clients/dpa/videos/tutorials/tokenlane-n8n/tokenlane-n8n-en-v1.mp4)
 
-**4 min 04 s** · [Watch in English](https://cdn.prozesshub.eu/assets/clients/dpa/videos/tutorials/tokenlane-n8n/tokenlane-n8n-en-v1.mp4) · [Auf Deutsch ansehen](https://cdn.prozesshub.eu/assets/clients/dpa/videos/tutorials/tokenlane-n8n/tokenlane-n8n-de-v1.mp4) · [English captions](https://github.com/dpa-plus/n8n-nodes-tokenlane/releases/download/v0.3.2/Tokenlane-n8n-en.vtt) · [Deutsche Untertitel](https://github.com/dpa-plus/n8n-nodes-tokenlane/releases/download/v0.3.2/Tokenlane-n8n-de.vtt)
+**Version 0.3.2 · 4 min 04 s** · [Watch in English](https://cdn.prozesshub.eu/assets/clients/dpa/videos/tutorials/tokenlane-n8n/tokenlane-n8n-en-v1.mp4) · [Auf Deutsch ansehen](https://cdn.prozesshub.eu/assets/clients/dpa/videos/tutorials/tokenlane-n8n/tokenlane-n8n-de-v1.mp4) · [English captions](https://github.com/dpa-plus/n8n-nodes-tokenlane/releases/download/v0.3.2/Tokenlane-n8n-en.vtt) · [Deutsche Untertitel](https://github.com/dpa-plus/n8n-nodes-tokenlane/releases/download/v0.3.2/Tokenlane-n8n-de.vtt)
 
 Recorded on self-hosted n8n 3.5.8 with synthetic data. Narration and music are AI-generated.
 
@@ -35,10 +47,9 @@ Recorded on self-hosted n8n 3.5.8 with synthetic data. Narration and music are A
 | Node | Use it to |
 | --- | --- |
 | [Tokenlane Chat Model](#start-with-an-agent) | Supply a model to an agent, chain, classifier or extractor |
-| [Tokenlane](#tokenlane-actions) | Read PDFs, transcribe audio, classify text, extract fields or redact personal data |
+| [Tokenlane](#tokenlane-actions) | Process documents, audio and text or [manage usage, budgets and keys](#tokenlane-management) |
 | [Embeddings Tokenlane](#retrieval) | Index documents and embed queries for a vector store |
 | [Reranker Tokenlane](#retrieval) | Sort retrieved passages by relevance |
-| [Tokenlane Management](#tokenlane-management) | Check a key budget, monitor workspaces or manage inference keys |
 
 ## Start with an agent
 
@@ -74,6 +85,8 @@ Connect **Embeddings Tokenlane** to the embedding input of a vector store. Use t
 
 ## Tokenlane actions
 
+Select **AI Task** under **Resource**, then choose an operation. The model picker follows the selected operation. Choose **By ID** for fixed IDs and expressions. As an AI Agent tool, Tokenlane exposes only these five inference actions.
+
 | Operation | Input | Result |
 |---|---|---|
 | Read Document | Binary PDF | Text in page order and page count. A blank page fails the operation. |
@@ -90,9 +103,9 @@ The configured inference key, inputs, prompts, tool data and documents are sent 
 
 ## Tokenlane Management
 
-Start with **My Inference Key** to read the current key's limits, remaining budget and usage using the existing **Tokenlane API** credential. No organization credential is needed.
+On the regular **Tokenlane** node, select **My Inference Key** under **Resource** to read the current key's limits, remaining budget and usage using the existing **Tokenlane API** credential. No organization credential is needed.
 
-For organization reporting, create a separate **Tokenlane Management API** credential. Validation lists workspaces. Use a dedicated management key from your organization and restrict access to trusted workflow editors. Management keys can change inference keys on the server. **Allow Key Changes** is off by default and only controls this node. Keep reporting and provisioning credentials separate.
+For **Credit**, **Inference Key**, **Monitoring** or **Workspace**, create a separate **Tokenlane Management API** credential. Validation lists workspaces. Use a dedicated management key from your organization and restrict access to trusted workflow editors. Management keys can change inference keys on the server. **Allow Key Changes** is off by default and only controls this node. Keep reporting and provisioning credentials separate.
 
 - Inspect workspace budgets, account balance and transactions. Monetary fields ending in Picos or PicoEur use trillionths of a euro. Preserve large integer strings.
 - Compare usage with the prior period or list request metadata. Requests default to failures. Use a workspace, key and short time window to control execution size. Logs exclude prompts and responses.

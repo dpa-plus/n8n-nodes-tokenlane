@@ -8,7 +8,9 @@ import type {
 	INodeProperties,
 } from 'n8n-workflow';
 
-import { picker, modelId, search, baseUrl } from '../catalog';
+import { executeManagement, keySearch, workspaceSearch } from './management';
+import { resourceField, managementFields } from './managementFields';
+import { credentials, picker, modelId, search, baseUrl } from '../catalog';
 const actions = [
 	[
 		'transcribe',
@@ -46,10 +48,14 @@ const actions = [
 		'Return masked text and a list of detected entities',
 	],
 ] as const;
-const modelFields: INodeProperties[] = actions.map(([value]) => ({
-	...picker(value),
-	displayOptions: { show: { operation: [value] } },
-}));
+// Keep saved v1 model IDs. New nodes use separate fields so switching actions resets the picker.
+const modelFields: INodeProperties[] = actions.flatMap(([value]) =>
+	[1, 1.1].map((version) => ({
+		...picker(value),
+		name: version === 1 ? 'model' : value + 'Model',
+		displayOptions: { show: { operation: [value], '@version': [version] } },
+	})),
+);
 function requiredString(raw: unknown, label: string) {
 	if (typeof raw !== 'string' || !raw.trim()) throw new UnexpectedError('Missing ' + label);
 	return raw.trim();
@@ -60,9 +66,143 @@ function parseObject(raw: unknown): IDataObject {
 		throw new UnexpectedError('Expected a JSON object');
 	return value as IDataObject;
 }
+const inferenceFields: INodeProperties[] = [
+	{
+		displayName: 'Operation',
+		name: 'operation',
+		type: 'options',
+		noDataExpression: true,
+		options: actions.map(([value, name, action, , description]) => ({
+			name,
+			value,
+			action,
+			description,
+		})),
+		default: 'read',
+	},
+	...modelFields,
+	{
+		displayName:
+			'Name the fields you need, for example orderId and damagedCount. Ask for null when a value is missing. Read the result from fields.',
+		name: 'extractHelp',
+		type: 'notice',
+		default: '',
+		displayOptions: { show: { operation: ['extract'] } },
+	},
+	{
+		displayName: 'Input Binary Field',
+		name: 'binaryPropertyName',
+		hint: 'Use the field name from the Binary tab, usually data. File paths and URLs are not accepted.',
+		type: 'string',
+		default: 'data',
+		required: true,
+		displayOptions: { show: { operation: ['read', 'transcribe'] } },
+		description: 'Name of the incoming binary field containing a PDF or an audio recording',
+	},
+	{
+		displayName: 'Additional Options',
+		name: 'options',
+		description:
+			'Optionally specify the spoken language. Supported files include WAV, MP3, M4A, FLAC, OGG and WebM.',
+		type: 'collection',
+		default: {},
+		placeholder: 'Add Option',
+		displayOptions: { show: { operation: ['transcribe'] } },
+		options: [
+			{
+				displayName: 'Language',
+				name: 'language',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. en',
+				description: 'Use a two-letter language code or leave blank for automatic detection',
+			},
+		],
+	},
+	{
+		displayName: 'Text',
+		name: 'text',
+		placeholder: 'e.g. Two boxes arrived damaged.',
+		description:
+			'Map the source text from a previous step. For OCR or transcription, use the text output.',
+		type: 'string',
+		typeOptions: { rows: 4 },
+		default: '',
+		required: true,
+		displayOptions: { show: { operation: ['classify', 'extract', 'redact'] } },
+	},
+	{
+		displayName: 'Instructions',
+		name: 'instructions',
+
+		description:
+			'For classification, ask a question that your choices answer. For extraction, specify field names, types and how to handle missing values.',
+		type: 'string',
+		typeOptions: { rows: 4 },
+		required: true,
+		default: '',
+		displayOptions: { show: { operation: ['classify', 'extract'] } },
+	},
+	{
+		displayName: 'Choices',
+		name: 'choices',
+		hint: 'Add at least two choices. Use choice in a Switch node and confidence (0\u20131) in an If node.',
+		type: 'fixedCollection',
+		typeOptions: { multipleValues: true },
+		placeholder: 'Add Choice',
+		default: {
+			values: [
+				{ label: 'yes', meaning: 'Clearly confirmed' },
+				{ label: 'no', meaning: 'Clearly denied' },
+				{ label: 'unclear', meaning: 'Not enough evidence' },
+			],
+		},
+		options: [
+			{
+				name: 'values',
+				displayName: 'Choice',
+				values: [
+					{
+						displayName: 'Label',
+						name: 'label',
+						description:
+							'A unique output value for a Switch node. Start with a letter and use only English letters, numbers and underscores.',
+						type: 'string',
+						required: true,
+						default: '',
+						placeholder: 'e.g. damaged',
+					},
+					{
+						displayName: 'Meaning',
+						name: 'meaning',
+						description:
+							'Describe when to select this label. Make the choices distinct and add an unclear option for missing evidence.',
+						type: 'string',
+						required: true,
+						default: '',
+						placeholder: 'e.g. Physical damage was reported',
+					},
+				],
+			},
+		],
+		displayOptions: { show: { operation: ['classify'] } },
+		description: 'Define the labels to choose from and what each one means',
+	},
+];
+
+// n8n inserts description fields into the generated tool in place.
+function inferenceTool() {
+	return {
+		description: 'Read PDFs, transcribe audio, classify or extract text, and redact personal data',
+		credentials,
+		properties: [...inferenceFields],
+	};
+}
 export class Tokenlane implements INodeType {
 	methods = {
 		listSearch: {
+			workspaceSearch,
+			keySearch,
 			readModels: search('read'),
 			transcribeModels: search('transcribe'),
 			classifyModels: search('classify'),
@@ -71,143 +211,42 @@ export class Tokenlane implements INodeType {
 		},
 	};
 	description: INodeTypeDescription = {
-		usableAsTool: true,
+		usableAsTool: { replacements: inferenceTool() },
 		displayName: 'Tokenlane',
 		name: 'tokenlane',
 		icon: { light: 'file:tokenlane.svg', dark: 'file:tokenlane.dark.svg' },
 		group: ['transform'],
-		version: 1,
+		version: [1, 1.1],
 		subtitle: '={{$parameter["operation"]}}',
-		description: 'Read documents, transcribe audio and classify or extract data with Tokenlane',
+		description: 'Process documents, audio and text or manage Tokenlane budgets, usage and keys',
 		defaults: { name: 'Tokenlane' },
 		inputs: [NodeConnectionTypes.Main],
 		outputs: [NodeConnectionTypes.Main],
-		credentials: [{ name: 'tokenlaneApi', required: true }],
+		credentials: [
+			{
+				name: 'tokenlaneApi',
+				required: true,
+				displayOptions: { show: { resource: ['inference', 'own'] } },
+			},
+			{
+				name: 'tokenlaneManagementApi',
+				required: true,
+				displayOptions: { show: { resource: ['credits', 'keys', 'monitor', 'workspace'] } },
+			},
+		],
 		properties: [
-			{
-				displayName: 'Operation',
-				name: 'operation',
-				type: 'options',
-				noDataExpression: true,
-				options: actions.map(([value, name, action, , description]) => ({
-					name,
-					value,
-					action,
-					description,
-				})),
-				default: 'read',
-			},
-			...modelFields,
-			{
-				displayName:
-					'Name the fields you need, for example orderId and damagedCount. Ask for null when a value is missing. Read the result from fields.',
-				name: 'extractHelp',
-				type: 'notice',
-				default: '',
-				displayOptions: { show: { operation: ['extract'] } },
-			},
-			{
-				displayName: 'Input Binary Field',
-				name: 'binaryPropertyName',
-				hint: 'Use the field name from the Binary tab, usually data. File paths and URLs are not accepted.',
-				type: 'string',
-				default: 'data',
-				required: true,
-				displayOptions: { show: { operation: ['read', 'transcribe'] } },
-				description: 'Name of the incoming binary field containing a PDF or an audio recording',
-			},
-			{
-				displayName: 'Additional Options',
-				name: 'options',
-				description:
-					'Optionally specify the spoken language. Supported files include WAV, MP3, M4A, FLAC, OGG and WebM.',
-				type: 'collection',
-				default: {},
-				placeholder: 'Add Option',
-				displayOptions: { show: { operation: ['transcribe'] } },
-				options: [
-					{
-						displayName: 'Language',
-						name: 'language',
-						type: 'string',
-						default: '',
-						placeholder: 'e.g. en',
-						description: 'Use a two-letter language code or leave blank for automatic detection',
-					},
-				],
-			},
-			{
-				displayName: 'Text',
-				name: 'text',
-				placeholder: 'e.g. Two boxes arrived damaged.',
-				description:
-					'Map the source text from a previous step. For OCR or transcription, use the text output.',
-				type: 'string',
-				typeOptions: { rows: 4 },
-				default: '',
-				required: true,
-				displayOptions: { show: { operation: ['classify', 'extract', 'redact'] } },
-			},
-			{
-				displayName: 'Instructions',
-				name: 'instructions',
-
-				description:
-					'For classification, ask a question that your choices answer. For extraction, specify field names, types and how to handle missing values.',
-				type: 'string',
-				typeOptions: { rows: 4 },
-				required: true,
-				default: '',
-				displayOptions: { show: { operation: ['classify', 'extract'] } },
-			},
-			{
-				displayName: 'Choices',
-				name: 'choices',
-				hint: 'Add at least two choices. Use choice in a Switch node and confidence (0\u20131) in an If node.',
-				type: 'fixedCollection',
-				typeOptions: { multipleValues: true },
-				placeholder: 'Add Choice',
-				default: {
-					values: [
-						{ label: 'yes', meaning: 'Clearly confirmed' },
-						{ label: 'no', meaning: 'Clearly denied' },
-						{ label: 'unclear', meaning: 'Not enough evidence' },
-					],
-				},
-				options: [
-					{
-						name: 'values',
-						displayName: 'Choice',
-						values: [
-							{
-								displayName: 'Label',
-								name: 'label',
-								description:
-									'A unique output value for a Switch node. Start with a letter and use only English letters, numbers and underscores.',
-								type: 'string',
-								required: true,
-								default: '',
-								placeholder: 'e.g. damaged',
-							},
-							{
-								displayName: 'Meaning',
-								name: 'meaning',
-								description:
-									'Describe when to select this label. Make the choices distinct and add an unclear option for missing evidence.',
-								type: 'string',
-								required: true,
-								default: '',
-								placeholder: 'e.g. Physical damage was reported',
-							},
-						],
-					},
-				],
-				displayOptions: { show: { operation: ['classify'] } },
-				description: 'Define the labels to choose from and what each one means',
-			},
+			resourceField,
+			...inferenceFields.map((field) => ({
+				...field,
+				displayOptions: { show: { resource: ['inference'], ...field.displayOptions?.show } },
+			})),
+			...managementFields,
 		],
 	};
 	async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
+		// Workflows saved before 0.4 have no resource and always used inference.
+		if (this.getNodeParameter('resource', 0, 'inference') !== 'inference')
+			return executeManagement.call(this);
 		const output: INodeExecutionData[] = [];
 		for (const [i] of this.getInputData().entries()) {
 			const op = this.getNodeParameter('operation', i) as string;
@@ -216,7 +255,7 @@ export class Tokenlane implements INodeType {
 			let detail = 'Check the input fields and model ID';
 			try {
 				if (!path) throw new UnexpectedError(detail);
-				const model = modelId(this, i);
+				const model = modelId(this, i, this.getNode().typeVersion >= 1.1 ? op + 'Model' : 'model');
 				const body: IDataObject = { model };
 				let labels: string[] = [];
 				if (op === 'read' || op === 'transcribe') {

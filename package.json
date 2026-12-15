@@ -1,6 +1,6 @@
 {
   "name": "@tokenlane/n8n-nodes-tokenlane",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "Tokenlane chat, embeddings, reranking, document and speech processing, decisions, redaction and workspace management for n8n.",
   "scripts": {
     "build": "n8n-node build",
@@ -22,7 +22,10 @@
     "@n8n/ai-node-sdk": "1.5.6"
   },
   "homepage": "https://tokenlane.de/",
-  "publishConfig": { "access": "public", "provenance": true },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "files": [
     "dist/nodes",
     "dist/credentials"
@@ -42,8 +45,7 @@
       "dist/nodes/Tokenlane/Tokenlane.node.js",
       "dist/nodes/TokenlaneChatModel/TokenlaneChatModel.node.js",
       "dist/nodes/TokenlaneEmbeddings/TokenlaneEmbeddings.node.js",
-      "dist/nodes/TokenlaneReranker/TokenlaneReranker.node.js",
-      "dist/nodes/TokenlaneManagement/TokenlaneManagement.node.js"
+      "dist/nodes/TokenlaneReranker/TokenlaneReranker.node.js"
     ],
     "credentials": [
       "dist/credentials/TokenlaneApi.credentials.js",

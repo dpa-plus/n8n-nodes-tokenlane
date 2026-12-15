@@ -156,8 +156,8 @@ export function search(kind: Kind) {
 		return { results };
 	};
 }
-export function modelId(ctx: IExecuteFunctions | ISupplyDataFunctions, index: number): string {
-	const selected = ctx.getNodeParameter('model', index);
+export function modelId(ctx: IExecuteFunctions | ISupplyDataFunctions, index: number, field = 'model'): string {
+	const selected = ctx.getNodeParameter(field, index);
 	const value = typeof selected === 'string' ? selected : (selected as { value?: unknown })?.value;
 	if (typeof value !== 'string' || !value.trim())
 		throw new NodeOperationError(ctx.getNode(), 'Select a Tokenlane model or enter its ID.', {

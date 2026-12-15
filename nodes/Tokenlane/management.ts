@@ -1,15 +1,12 @@
-import { NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
+import { NodeOperationError } from 'n8n-workflow';
 import type {
 	IDataObject,
 	IExecuteFunctions,
 	ILoadOptionsFunctions,
 	INodeExecutionData,
 	INodeListSearchResult,
-	INodeType,
-	INodeTypeDescription,
 } from 'n8n-workflow';
-import { icon } from '../catalog';
-import { fields } from './fields';
+import { hasOperation } from './managementFields';
 
 type Context = IExecuteFunctions | ILoadOptionsFunctions;
 const cred = 'tokenlaneManagementApi';
@@ -68,6 +65,7 @@ async function request(
 	method: 'GET' | 'POST' | 'PATCH' = 'GET',
 	body?: IDataObject,
 ) {
+	assertRegularNode(ctx);
 	const own = path === '/v1/key';
 	try {
 		return await ctx.helpers.httpRequestWithAuthentication.call(ctx, own ? 'tokenlaneApi' : cred, {
@@ -104,7 +102,7 @@ async function listSpaces(ctx: Context): Promise<IDataObject[]> {
 	if (!Array.isArray(rows)) fail(ctx, 'Invalid workspace response.');
 	return rows.map(workspaceInfo);
 }
-async function workspaceSearch(
+export async function workspaceSearch(
 	this: ILoadOptionsFunctions,
 	filter = '',
 ): Promise<INodeListSearchResult> {
@@ -129,7 +127,7 @@ async function workspaceSearch(
 			})),
 	};
 }
-async function keySearch(
+export async function keySearch(
 	this: ILoadOptionsFunctions,
 	filter = '',
 	page = '1',
@@ -249,8 +247,7 @@ async function run(ctx: IExecuteFunctions, i: number): Promise<IDataObject[]> {
 	const field = (k: string, d: unknown = '') => ctx.getNodeParameter(k, i, d as string);
 	const op = String(field('operation'));
 	const resource = String(field('resource'));
-	if ((op === 'own') !== (resource === 'own'))
-		fail(ctx, 'Select the matching credential and operation.');
+	if (!hasOperation(resource, op)) fail(ctx, 'Select the matching credential and operation.');
 	if (op === 'own') {
 		const { data } = await request(ctx, '/v1/key');
 		if (!data || data.is_management_key !== false)
@@ -390,47 +387,27 @@ async function run(ctx: IExecuteFunctions, i: number): Promise<IDataObject[]> {
 	}
 	return rows;
 }
-export class TokenlaneManagement implements INodeType {
-	methods = { listSearch: { workspaceSearch, keySearch } };
-	description: INodeTypeDescription = {
-		displayName: 'Tokenlane Management',
-		name: 'tokenlaneManagement',
-		icon,
-		group: ['transform'],
-		version: 1,
-		subtitle: '={{$parameter["operation"]}}',
-		defaults: { name: 'Tokenlane Management' },
-		description: 'Monitor budgets and usage or manage inference keys',
-		// Management credentials must never be exposed as an agent tool.
-		usableAsTool: undefined,
-		inputs: [NodeConnectionTypes.Main],
-		outputs: [NodeConnectionTypes.Main],
-		credentials: [
-			{
-				name: cred,
-				required: true,
-				displayOptions: { show: { resource: ['credits', 'keys', 'monitor', 'workspace'] } },
-			},
-			{ name: 'tokenlaneApi', required: true, displayOptions: { show: { resource: ['own'] } } },
-		],
-		properties: fields,
-	};
-	async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
-		const result: INodeExecutionData[] = [];
-		for (const [i] of this.getInputData().entries()) {
-			try {
-				for (const json of await run(this, i)) result.push({ json, pairedItem: { item: i } });
-			} catch (error) {
-				const failure =
-					error instanceof NodeOperationError
-						? error
-						: new NodeOperationError(this.getNode(), 'Tokenlane management operation failed.', {
-								itemIndex: i,
-							});
-				if (!this.continueOnFail()) throw failure;
-				result.push({ json: { error: failure.message }, pairedItem: { item: i } });
-			}
+function assertRegularNode(ctx: Context) {
+	if (ctx.getNode().type !== '@tokenlane/n8n-nodes-tokenlane.tokenlane')
+		fail(ctx, 'Use a regular Tokenlane workflow node for management actions.');
+}
+
+export async function executeManagement(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
+	assertRegularNode(this);
+	const result: INodeExecutionData[] = [];
+	for (const [i] of this.getInputData().entries()) {
+		try {
+			for (const json of await run(this, i)) result.push({ json, pairedItem: { item: i } });
+		} catch (error) {
+			const failure =
+				error instanceof NodeOperationError
+					? error
+					: new NodeOperationError(this.getNode(), 'Tokenlane management operation failed.', {
+							itemIndex: i,
+						});
+			if (!this.continueOnFail()) throw failure;
+			result.push({ json: { error: failure.message }, pairedItem: { item: i } });
 		}
-		return [result];
 	}
+	return [result];
 }

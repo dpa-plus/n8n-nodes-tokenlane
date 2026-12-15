@@ -15,7 +15,7 @@
     {
       "name": "Decide request type",
       "type": "@tokenlane/n8n-nodes-tokenlane.tokenlane",
-      "typeVersion": 1,
+      "typeVersion": 1.1,
       "id": "1766716d-c73e-5682-9d79-25b231eda908",
       "position": [
         245,
@@ -23,12 +23,6 @@
       ],
       "parameters": {
         "operation": "classify",
-        "model": {
-          "__rl": true,
-          "mode": "list",
-          "value": "tokenlane/decisions",
-          "cachedResultName": "tokenlane/decisions"
-        },
         "text": "Please resend the invoice for my last order.",
         "instructions": "Which team should handle the request?",
         "choices": {
@@ -46,6 +40,13 @@
               "meaning": "Neither or unclear"
             }
           ]
+        },
+        "resource": "inference",
+        "classifyModel": {
+          "__rl": true,
+          "mode": "list",
+          "value": "tokenlane/decisions",
+          "cachedResultName": "tokenlane/decisions"
         }
       }
     },

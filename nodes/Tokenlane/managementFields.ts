@@ -1,6 +1,13 @@
 import type { INodeProperties } from 'n8n-workflow';
 
+const operationsByResource = new Map<string, Set<string>>();
+
+export function hasOperation(resource: string, operation: string) {
+	return operationsByResource.get(resource)?.has(operation) === true;
+}
+
 function operations(resource: string, rows: [string, string, string, string][]): INodeProperties {
+	operationsByResource.set(resource, new Set(rows.map((row) => row[1])));
 	const initial = rows[0][1];
 	return {
 		displayName: 'Operation',
@@ -83,42 +90,48 @@ const scope: INodeProperties[] = [
 		placeholder: 'wsp_…',
 	},
 ];
-export const fields: INodeProperties[] = [
-	{
-		displayName: 'Resource',
-		name: 'resource',
-		type: 'options',
-		noDataExpression: true,
-		default: 'credits',
-		options: [
-			{
-				name: 'Account Credit',
-				value: 'credits',
-				description: 'Check the organization balance and credit transactions',
-			},
-			{
-				name: 'Inference Key',
-				value: 'keys',
-				description:
-					'Inspect, create, rename or disable workspace keys with a management credential',
-			},
-			{
-				name: 'Monitoring',
-				value: 'monitor',
-				description: 'Compare usage periods or investigate failed requests',
-			},
-			{
-				name: 'My Inference Key',
-				value: 'own',
-				description: 'Check the current key with a regular Tokenlane API credential',
-			},
-			{
-				name: 'Workspace',
-				value: 'workspace',
-				description: 'Find workspace IDs and inspect budgets',
-			},
-		],
-	},
+export const resourceField: INodeProperties = {
+	displayName: 'Resource',
+	name: 'resource',
+	type: 'options',
+	noDataExpression: true,
+	default: 'inference',
+	description: 'Choose AI tasks, the current key’s budget, or organization administration',
+	options: [
+		{
+			name: 'AI Task',
+			value: 'inference',
+			description:
+				'Read PDFs, transcribe audio, classify or extract text, or redact personal data with a Tokenlane API key',
+		},
+		{
+			name: 'Credit',
+			value: 'credits',
+			description: 'Check the organization balance and credit transactions',
+		},
+		{
+			name: 'Inference Key',
+			value: 'keys',
+			description: 'Inspect, create, rename or disable workspace keys with a management credential',
+		},
+		{
+			name: 'Monitoring',
+			value: 'monitor',
+			description: 'Compare usage periods or investigate failed requests',
+		},
+		{
+			name: 'My Inference Key',
+			value: 'own',
+			description: 'Check the current key with a regular Tokenlane API credential',
+		},
+		{
+			name: 'Workspace',
+			value: 'workspace',
+			description: 'Find workspace IDs and inspect budgets',
+		},
+	],
+};
+export const managementFields: INodeProperties[] = [
 	{
 		displayName:
 			'Use a Tokenlane Management API credential here. To check a regular API key, select My Inference Key.',
