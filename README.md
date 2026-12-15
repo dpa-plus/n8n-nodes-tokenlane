@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="#install-on-self-hosted-n8n"><strong>Install</strong></a> &nbsp;·&nbsp; <a href="#example-workflows"><strong>Workflows</strong></a> &nbsp;·&nbsp; <a href="https://www.npmjs.com/package/@tokenlane/n8n-nodes-tokenlane"><strong>npm</strong></a> &nbsp;·&nbsp; <a href="https://tokenlane.de/docs"><strong>Tokenlane docs</strong></a>
+  <a href="#install-on-self-hosted-n8n"><strong>Install</strong></a> &nbsp;·&nbsp; <a href="#video-walkthrough"><strong>Video</strong></a> &nbsp;·&nbsp; <a href="#example-workflows"><strong>Workflows</strong></a> &nbsp;·&nbsp; <a href="https://www.npmjs.com/package/@tokenlane/n8n-nodes-tokenlane"><strong>npm</strong></a> &nbsp;·&nbsp; <a href="https://tokenlane.de/docs"><strong>Tokenlane docs</strong></a>
 </p>
 
 Connect an AI Agent, process a PDF or search a knowledge base with a single Tokenlane inference key. Organization reporting uses a separate management key.
@@ -19,6 +19,16 @@ Connect an AI Agent, process a PDF or search a knowledge base with a single Toke
 ```
 
 Tested on self-hosted n8n 3.5.8 with AI Node SDK 1.5.6. Community verification is pending. See the [installation guide](https://docs.n8n.io/integrations/community-nodes/installation/) for instance requirements.
+
+## Video walkthrough
+
+A shipment arrives with crushed boxes. Follow the delivery note and voice memo through extraction, redaction and a policy search in one continuous n8n session.
+
+[![Watch the English walkthrough](https://cdn.prozesshub.eu/assets/clients/dpa/videos/tutorials/tokenlane-n8n/tokenlane-n8n-en-v1-thumbnail.jpg)](https://cdn.prozesshub.eu/assets/clients/dpa/videos/tutorials/tokenlane-n8n/tokenlane-n8n-en-v1.mp4)
+
+**4 min 04 s** · [Watch in English](https://cdn.prozesshub.eu/assets/clients/dpa/videos/tutorials/tokenlane-n8n/tokenlane-n8n-en-v1.mp4) · [Auf Deutsch ansehen](https://cdn.prozesshub.eu/assets/clients/dpa/videos/tutorials/tokenlane-n8n/tokenlane-n8n-de-v1.mp4) · [English captions](https://github.com/dpa-plus/n8n-nodes-tokenlane/releases/download/v0.3.2/Tokenlane-n8n-en.vtt) · [Deutsche Untertitel](https://github.com/dpa-plus/n8n-nodes-tokenlane/releases/download/v0.3.2/Tokenlane-n8n-de.vtt)
+
+Recorded on self-hosted n8n 3.5.8 with synthetic data. Narration and music are AI-generated.
 
 ## Choose a node
 
