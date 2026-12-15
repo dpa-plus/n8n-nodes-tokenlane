@@ -36,9 +36,11 @@ The helper writes a new file only when it finds legacy management nodes. Keep ex
 
 A shipment arrives with crushed boxes. Follow the delivery note and voice memo through extraction, redaction and a policy search in one continuous n8n session.
 
-[![Watch the English walkthrough](https://cdn.prozesshub.eu/assets/clients/dpa/videos/tutorials/tokenlane-n8n/tokenlane-n8n-en-v1-thumbnail.jpg)](https://cdn.prozesshub.eu/assets/clients/dpa/videos/tutorials/tokenlane-n8n/tokenlane-n8n-en-v1.mp4)
+[![Watch the English walkthrough](https://cdn.prozesshub.eu/assets/clients/dpa/videos/tutorials/tokenlane-n8n/tokenlane-n8n-en-v2-thumbnail.jpg)](https://cdn.prozesshub.eu/assets/clients/dpa/videos/tutorials/tokenlane-n8n/tokenlane-n8n-en-v2.mp4)
 
-**Version 0.3.2 · 4 min 04 s** · [Watch in English](https://cdn.prozesshub.eu/assets/clients/dpa/videos/tutorials/tokenlane-n8n/tokenlane-n8n-en-v1.mp4) · [Auf Deutsch ansehen](https://cdn.prozesshub.eu/assets/clients/dpa/videos/tutorials/tokenlane-n8n/tokenlane-n8n-de-v1.mp4) · [English captions](https://github.com/dpa-plus/n8n-nodes-tokenlane/releases/download/v0.3.2/Tokenlane-n8n-en.vtt) · [Deutsche Untertitel](https://github.com/dpa-plus/n8n-nodes-tokenlane/releases/download/v0.3.2/Tokenlane-n8n-de.vtt)
+**Version 0.4.0 · 4 min 13 s** · [Watch in English](https://cdn.prozesshub.eu/assets/clients/dpa/videos/tutorials/tokenlane-n8n/tokenlane-n8n-en-v2.mp4) · [Auf Deutsch ansehen](https://cdn.prozesshub.eu/assets/clients/dpa/videos/tutorials/tokenlane-n8n/tokenlane-n8n-de-v2.mp4) · [English captions](https://github.com/dpa-plus/n8n-nodes-tokenlane/releases/download/v0.4.0/Tokenlane-n8n-en.vtt) · [Deutsche Untertitel](https://github.com/dpa-plus/n8n-nodes-tokenlane/releases/download/v0.4.0/Tokenlane-n8n-de.vtt)
+
+[Download the four demo workflows](https://github.com/dpa-plus/n8n-nodes-tokenlane/releases/download/v0.4.0/Tokenlane-n8n-workflows.zip) and select your own Tokenlane inference credential after import.
 
 Recorded on self-hosted n8n 3.5.8 with synthetic data. Narration and music are AI-generated.
 
