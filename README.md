@@ -34,11 +34,11 @@ The helper writes a new file only when it finds legacy management nodes. Keep ex
 
 ## Video walkthrough
 
-A shipment arrives with crushed boxes. Follow the delivery note and voice memo through extraction, redaction and a policy search in one continuous n8n session.
+A warehouse worker finds two crushed cartons and records the damage in a voice memo. See how n8n combines that recording with a delivery note and finds the warehouse policy for reporting the damage.
 
-[![Watch the English walkthrough](https://cdn.prozesshub.eu/assets/clients/dpa/videos/tutorials/tokenlane-n8n/tokenlane-n8n-en-v2-thumbnail.jpg)](https://cdn.prozesshub.eu/assets/clients/dpa/videos/tutorials/tokenlane-n8n/tokenlane-n8n-en-v2.mp4)
+[![Watch the English walkthrough](https://cdn.prozesshub.eu/assets/clients/dpa/videos/tutorials/tokenlane-n8n/tokenlane-n8n-en-v3-thumbnail.jpg)](https://cdn.prozesshub.eu/assets/clients/dpa/videos/tutorials/tokenlane-n8n/tokenlane-n8n-en-v3.mp4)
 
-**Version 0.4.0 · 4 min 13 s** · [Watch in English](https://cdn.prozesshub.eu/assets/clients/dpa/videos/tutorials/tokenlane-n8n/tokenlane-n8n-en-v2.mp4) · [Auf Deutsch ansehen](https://cdn.prozesshub.eu/assets/clients/dpa/videos/tutorials/tokenlane-n8n/tokenlane-n8n-de-v2.mp4) · [English captions](https://github.com/dpa-plus/n8n-nodes-tokenlane/releases/download/v0.4.0/Tokenlane-n8n-en.vtt) · [Deutsche Untertitel](https://github.com/dpa-plus/n8n-nodes-tokenlane/releases/download/v0.4.0/Tokenlane-n8n-de.vtt)
+**Version 0.4.0 · 4 min 13 s** · [Watch in English](https://cdn.prozesshub.eu/assets/clients/dpa/videos/tutorials/tokenlane-n8n/tokenlane-n8n-en-v3.mp4) · [Auf Deutsch ansehen](https://cdn.prozesshub.eu/assets/clients/dpa/videos/tutorials/tokenlane-n8n/tokenlane-n8n-de-v3.mp4) · [English captions](https://github.com/dpa-plus/n8n-nodes-tokenlane/releases/download/v0.4.0/Tokenlane-n8n-en.vtt) · [Deutsche Untertitel](https://github.com/dpa-plus/n8n-nodes-tokenlane/releases/download/v0.4.0/Tokenlane-n8n-de.vtt)
 
 [Download the four demo workflows](https://github.com/dpa-plus/n8n-nodes-tokenlane/releases/download/v0.4.0/Tokenlane-n8n-workflows.zip) and select your own Tokenlane inference credential after import.
 
