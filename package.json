@@ -1,6 +1,6 @@
 {
   "name": "@tokenlane/n8n-nodes-tokenlane",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Tokenlane chat, embeddings, reranking, document and speech processing, decisions, redaction and workspace management for n8n.",
   "scripts": {
     "build": "n8n-node build",

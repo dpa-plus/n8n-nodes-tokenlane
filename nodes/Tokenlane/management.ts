@@ -247,6 +247,17 @@ async function run(ctx: IExecuteFunctions, i: number): Promise<IDataObject[]> {
 	const field = (k: string, d: unknown = '') => ctx.getNodeParameter(k, i, d as string);
 	const op = String(field('operation'));
 	const resource = String(field('resource'));
+	if (resource === 'monitor') {
+		if (op === 'requests')
+			fail(
+				ctx,
+				'Get Requests is no longer available with a management key. Sign in to the Tokenlane console to view Logs.',
+			);
+		fail(
+			ctx,
+			'Get Usage is no longer available with a management key. For current usage, select Inference Key → Get. To compare periods, open Activity in the Tokenlane console.',
+		);
+	}
 	if (!hasOperation(resource, op)) fail(ctx, 'Select the matching credential and operation.');
 	if (op === 'own') {
 		const { data } = await request(ctx, '/v1/key');
@@ -300,32 +311,6 @@ async function run(ctx: IExecuteFunctions, i: number): Promise<IDataObject[]> {
 		return [keyInfo(await request(ctx, path, {}, 'PATCH', patch))];
 	}
 	const qs: IDataObject = {};
-	if (op === 'usage' || op === 'requests') {
-		const filters = field('filters', {}) as IDataObject;
-		if (filters.workspaceId) qs.workspaceId = id(ctx, filters.workspaceId, 'wsp');
-		if (filters.keyId) qs.keys = JSON.stringify([id(ctx, filters.keyId, 'key')]);
-		if (filters.model) qs.models = JSON.stringify([String(filters.model).trim()]);
-		qs.timeZone = filters.timeZone ?? 'UTC';
-		if (field('period') === 'range') {
-			const from = new Date(String(field('from'))),
-				until = new Date(String(field('until')));
-			if (!(from < until)) fail(ctx, 'Use a valid start time before the end time.');
-			qs.from = from.toISOString();
-			qs.until = until.toISOString();
-		} else qs.preset = String(field('period', 'past_24_hours'));
-		if (op === 'usage') {
-			const data = await request(ctx, '/api/activity', qs);
-			const amounts = 'spendPicoEur requests promptTokens completionTokens cachedTokens';
-			return [
-				{
-					...pick(data, 'currency workspaceId timeZone from until asOf previousFrom'),
-					current: pick(data.current, amounts),
-					previous: pick(data.previous, amounts),
-				},
-			];
-		}
-		if (field('status', 'failed')) qs.status = String(field('status', 'failed'));
-	}
 	if (op === 'keys') {
 		const filters = field('keyFilters', {}) as IDataObject;
 		qs.isManagement = 'false';
@@ -337,13 +322,7 @@ async function run(ctx: IExecuteFunctions, i: number): Promise<IDataObject[]> {
 		}
 	}
 	const path =
-		op === 'keys'
-			? '/api/keys'
-			: op === 'transactions'
-				? '/api/credits/transactions'
-				: op === 'requests'
-					? '/api/logs'
-					: null;
+		op === 'keys' ? '/api/keys' : op === 'transactions' ? '/api/credits/transactions' : null;
 	if (!path) fail(ctx, 'Unsupported management operation.');
 	const all = field('returnAll', false) === true;
 	const max = all ? Infinity : Number(field('count', 20));
@@ -351,7 +330,6 @@ async function run(ctx: IExecuteFunctions, i: number): Promise<IDataObject[]> {
 		fail(ctx, 'Choose a valid result limit.');
 	const rows: IDataObject[] = [];
 	const pageSize = max <= 20 ? 20 : 100;
-	const cursors = new Set<string>();
 	for (let page = 1; rows.length < max; page++) {
 		const data = await request(ctx, path, { ...qs, page, pageSize });
 		if (!Array.isArray(data?.items) || data.page !== page || !(data.pageSize > 0))
@@ -359,24 +337,8 @@ async function run(ctx: IExecuteFunctions, i: number): Promise<IDataObject[]> {
 		for (const item of data.items) {
 			if (op === 'keys') {
 				if (item.isManagement === false) rows.push(keyInfo(item));
-			} else if (op === 'transactions')
-				rows.push(pick(item, 'id currency amount fee total vat testMode status createdAt'));
-			else
-				rows.push(
-					pick(
-						item,
-						'id createdAt workspaceId keyId model provider region status errorType requestId apiType finishReason latencyMs firstByteMs promptTokens completionTokens costPicoEur streamed attemptCount',
-					),
-				);
+			} else rows.push(pick(item, 'id currency amount fee total vat testMode status createdAt'));
 			if (rows.length === max) break;
-		}
-		if (op === 'requests') {
-			if (data.nextCursor == null) break;
-			if (typeof data.nextCursor !== 'string' || !data.nextCursor || cursors.has(data.nextCursor))
-				fail(ctx, 'Invalid log continuation returned by Tokenlane.');
-			cursors.add(data.nextCursor);
-			qs.cursor = data.nextCursor;
-			continue;
 		}
 		if (
 			!data.items.length ||

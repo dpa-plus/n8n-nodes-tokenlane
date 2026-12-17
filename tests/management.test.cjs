@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { NodeHelpers } = require('n8n-workflow');
 const { Tokenlane } = require('../dist/nodes/Tokenlane/Tokenlane.node');
 const {
 	TokenlaneManagementApi,
@@ -74,6 +75,7 @@ test('own limits use the inference host and do not expose identity or a secret',
 		return {
 			data: {
 				is_management_key: false,
+				workspace_id: wsp,
 				limit_remaining: 0,
 				usage_monthly: 3,
 				key: 'secret',
@@ -83,7 +85,12 @@ test('own limits use the inference host and do not expose identity or a secret',
 		};
 	});
 	assert.deepEqual(rows, [
-		{ limit_remaining: 0, usage_monthly: 3, credits: { remaining_credits: '0.00' } },
+		{
+			workspace_id: wsp,
+			limit_remaining: 0,
+			usage_monthly: 3,
+			credits: { remaining_credits: '0.00' },
+		},
 	]);
 });
 test('list keys follows pages without exposing management keys or owner emails', async () => {
@@ -109,39 +116,39 @@ test('list keys follows pages without exposing management keys or owner emails',
 	assert.equal(result[0].usage.periodPicoEur, '12345678901234567');
 	assert.ok(!JSON.stringify(result).includes('hidden'));
 });
-test('request list filters the selected key, workspace and time window; drops content and user IDs', async () => {
-	const [row] = await run(
-		{
-			resource: 'monitor',
-			operation: 'requests',
-			filters: { workspaceId: wsp, keyId: key },
-			period: 'range',
-			from: '2026-10-01T00:00:00Z',
-			until: '2026-11-01T00:00:00Z',
-		},
-		(req) => {
-			assert.equal(req.qs.workspaceId, wsp);
-			assert.equal(req.qs.keys, JSON.stringify([key]));
-			assert.equal(req.qs.status, 'failed');
-			assert.ok(!('preset' in req.qs));
-			return {
-				page: 1,
-				pageSize: 20,
-				total: 1,
-				items: [
-					{
-						id: 'gen-1',
-						status: 'failed',
-						errorType: 'timeout',
-						content: 'secret',
-						memberName: 'hidden',
-						clientUserId: 'hidden',
-					},
-				],
-			};
-		},
+test('saved monitoring steps retain their identity and stop before sending a credential', async () => {
+	const { properties } = node.description;
+	const choices = properties.find((p) => p.name === 'resource').options;
+	assert(!choices.some((o) => o.value === 'monitor'));
+	assert(
+		!node.description.credentials.some((c) => c.displayOptions.show.resource.includes('monitor')),
 	);
-	assert.deepEqual(row, { id: 'gen-1', status: 'failed', errorType: 'timeout' });
+	for (const [operation, guidance] of [
+		['usage', /Get Usage.*Inference Key.*Activity/],
+		['requests', /Get Requests.*[Ll]ogs/],
+	]) {
+		const saved = ctx({ resource: 'monitor', operation, period: 'this_month' }).getNode();
+		saved.typeVersion = 1.1;
+		const params = NodeHelpers.getNodeParameters(
+			properties,
+			saved.parameters,
+			true,
+			false,
+			saved,
+			node.description,
+		);
+		assert.equal(params.resource, 'monitor');
+		assert.equal(params.operation, operation);
+		let calls = 0;
+		const blocked = ctx(params, () => calls++);
+		blocked.getCredentials = async () => calls++;
+		await assert.rejects(node.execute.call(blocked), guidance);
+		blocked.continueOnFail = () => true;
+		const [[row]] = await node.execute.call(blocked);
+		assert.match(row.json.error, guidance);
+		assert.deepEqual(Object.keys(row.json), ['error']);
+		assert.equal(calls, 0);
+	}
 });
 test('write operations require both explicit opt-ins and a single input', async () => {
 	let calls = 0;
@@ -248,22 +255,29 @@ test('errors exclude upstream bodies and headers', async () => {
 	assert.match(row.error, /403/);
 	assert.ok(!row.error.includes('secret'));
 });
-test('log pages use the opaque continuation even with unknown totals', async () => {
-	const rows = await run(
-		{ resource: 'monitor', operation: 'requests', returnAll: true },
-		({ qs }) => {
-			assert.equal(qs.cursor, qs.page === 1 ? undefined : 'opaque+/=');
-			assert.ok(qs.page <= 2);
-			return {
-				page: qs.page,
-				pageSize: 100,
-				total: null,
-				nextCursor: qs.page === 1 ? 'opaque+/=' : null,
-				items: [{ id: String(qs.page) }],
-			};
-		},
+test('the read-only example returns the account balance once and queries keys per workspace', async () => {
+	const example = require('../examples/management.json');
+	assert.equal(example.active, false);
+	const actions = example.nodes.filter((step) => step.type.endsWith('.tokenlane'));
+	assert.equal(actions.length, 3);
+	const action = (op) => actions.find((step) => step.parameters.operation === op);
+	const next = (step) => example.connections[step.name].main[0].map((link) => link.node).sort();
+	assert.deepEqual(
+		next(example.nodes.find((s) => s.type.endsWith('.manualTrigger'))),
+		[action('balance').name, action('workspaces').name].sort(),
 	);
-	assert.deepEqual(rows, [{ id: '1' }, { id: '2' }]);
+	assert.deepEqual(next(action('workspaces')), [action('keys').name]);
+	const params = structuredClone(action('keys').parameters);
+	assert.equal(params.keyFilters.workspaceId, '={{ $json.id }}');
+	params.keyFilters.workspaceId = wsp;
+	const [item] = await run(params, (req) => {
+		assert.equal(req.method, 'GET');
+		assert.equal(req.url, 'https://tokenlane.de/api/keys');
+		assert.equal(req.qs.workspaceId, wsp);
+		assert.equal(req.qs.status, 'active');
+		return { items: [{ id: key, isManagement: false }], page: 1, pageSize: 20, total: 1 };
+	});
+	assert.equal(item.id, key);
 });
 test('workspace picker distinguishes duplicate names by ID and marks the default', async () => {
 	const context = ctx({}, async () => [
@@ -300,31 +314,21 @@ test('rename patches the name alone and never exposes the returned secret', asyn
 	assert.equal(result.name, 'Example');
 	assert.ok(!('key' in result));
 });
-test('workspace budget and usage comparison preserve exact money strings', async () => {
+test('workspace budgets and individual key usage preserve exact money strings', async () => {
 	const amount = '1234567890123456789';
 	const [workspace] = await run(
 		{ resource: 'workspace', operation: 'workspace', workspaceId: wsp },
 		() => ({ id: wsp, budget: { spentPicoEur: amount } }),
 	);
 	assert.equal(workspace.budget.spentPicoEur, amount);
-	const [report] = await run(
-		{
-			resource: 'monitor',
-			operation: 'usage',
-			period: 'this_month',
-			filters: { workspaceId: wsp, timeZone: 'Europe/Berlin' },
-		},
-		(req) => {
-			assert.deepEqual(req.qs, {
-				workspaceId: wsp,
-				timeZone: 'Europe/Berlin',
-				preset: 'this_month',
-			});
-			return { current: { spendPicoEur: amount }, previous: { requests: 3 } };
-		},
-	);
-	assert.deepEqual(report.current, { spendPicoEur: amount });
-	assert.equal(report.previous.requests, 3);
+	const [info] = await run({ ...base, operation: 'key' }, () => ({
+		id: key,
+		isManagement: false,
+		workspace: { id: wsp },
+		usage: { totalPicoEur: amount, periodPicoEur: '100' },
+	}));
+	assert.deepEqual(info.usage, { totalPicoEur: amount, periodPicoEur: '100' });
+	assert.equal(info.workspace.id, wsp);
 });
 test('credit reads omit billing details and payment links', async () => {
 	const [balance] = await run({ resource: 'credits', operation: 'balance' }, () => ({
@@ -423,6 +427,28 @@ test('switching AI tasks cannot carry an OCR model into text classification', ()
 		fields.filter((f) => f.displayOptions.show['@version']?.includes(v)).map((f) => f.name);
 	assert.deepEqual(namesFor(1), Array(5).fill('model'));
 	assert.equal(new Set(namesFor(1.1)).size, 5);
+});
+
+test('preflight locates old and current monitoring steps without exposing export contents', () => {
+	const { monitoringSteps } = require('../scripts/migrate-workflow.cjs');
+	const step = {
+		type: '@tokenlane/n8n-nodes-tokenlane.tokenlane',
+		name: 'Internal name',
+		parameters: { resource: 'monitor', operation: 'requests' },
+	};
+	const legacy = { ...step, type: step.type + 'Management', parameters: { resource: 'monitor' } };
+	const data = [
+		{ nodes: [{ ...step, type: 'other.tokenlane' }, step] },
+		{ nodes: [legacy, { ...step, parameters: { resource: 'own', operation: 'own' } }] },
+	];
+	const copy = structuredClone(data);
+	assert.deepEqual(monitoringSteps(data), [
+		'Workflow 1, node 2 (Get Requests)',
+		'Workflow 2, node 1 (Get Usage)',
+	]);
+	assert.deepEqual(monitoringSteps(require('../examples/management.json')), []);
+	assert.throws(() => monitoringSteps({}), /workflow export/);
+	assert.deepEqual(data, copy);
 });
 
 test('migration changes only the legacy node type and preserves credential references and links', () => {

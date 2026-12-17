@@ -53,43 +53,7 @@ function locator(
 		],
 	};
 }
-const monitoring = ['usage', 'requests'];
 const mutations = ['disable', 'rename', 'create'];
-const scope: INodeProperties[] = [
-	{
-		displayName: 'Key ID',
-		name: 'keyId',
-		type: 'string',
-		default: '',
-		placeholder: 'key_…',
-		description: 'Optional inference key ID, never the secret',
-	},
-	{
-		displayName: 'Model ID',
-		name: 'model',
-		description: 'Filter by the exact model ID recorded for the request',
-		type: 'string',
-		default: '',
-		placeholder: 'e.g. tokenlane/allround',
-	},
-	{
-		displayName: 'Time Zone',
-		name: 'timeZone',
-		description: 'Use an IANA time zone for calendar periods such as Today and This Month',
-		type: 'string',
-		default: 'UTC',
-		placeholder: 'e.g. Europe/Berlin',
-	},
-	{
-		displayName: 'Workspace ID',
-		name: 'workspaceId',
-		description:
-			'Limit results to one workspace. Map the workspace ID from Get Many to report on each separately.',
-		type: 'string',
-		default: '',
-		placeholder: 'wsp_…',
-	},
-];
 export const resourceField: INodeProperties = {
 	displayName: 'Resource',
 	name: 'resource',
@@ -115,11 +79,6 @@ export const resourceField: INodeProperties = {
 			description: 'Inspect, create, rename or disable workspace keys with a management credential',
 		},
 		{
-			name: 'Monitoring',
-			value: 'monitor',
-			description: 'Compare usage periods or investigate failed requests',
-		},
-		{
 			name: 'My Inference Key',
 			value: 'own',
 			description: 'Check the current key with a regular Tokenlane API credential',
@@ -138,7 +97,7 @@ export const managementFields: INodeProperties[] = [
 		name: 'managementHelp',
 		type: 'notice',
 		default: '',
-		displayOptions: { show: { resource: ['credits', 'monitor', 'keys', 'workspace'] } },
+		displayOptions: { show: { resource: ['credits', 'keys', 'workspace'] } },
 	},
 	operations('credits', [
 		[
@@ -181,20 +140,22 @@ export const managementFields: INodeProperties[] = [
 			'Change the display name while keeping the secret and rules',
 		],
 	]),
-	operations('monitor', [
-		[
-			'Get Usage',
-			'usage',
-			'Get usage and spend',
-			'Compare spending, requests and token counts with the previous period',
-		],
-		[
-			'Get Requests',
-			'requests',
-			'Get request metadata',
-			'List request metadata without prompts or replies. Defaults to failures.',
-		],
-	]),
+	// Retain the operation when n8n loads an existing workflow, without offering it for new ones.
+	{
+		displayName: 'Operation',
+		name: 'operation',
+		type: 'hidden',
+		default: '',
+		displayOptions: { show: { resource: ['monitor'] } },
+	},
+	{
+		displayName:
+			'Monitoring has been retired. For current usage, select Inference Key or Workspace. For period comparisons and request logs, sign in to the Tokenlane console.',
+		name: 'monitoringNotice',
+		type: 'notice',
+		default: '',
+		displayOptions: { show: { resource: ['monitor'] } },
+	},
 	operations('workspace', [
 		[
 			'Get Many',
@@ -340,90 +301,6 @@ export const managementFields: INodeProperties[] = [
 			'Whether to apply this change to a single input item. The management credential must also permit key changes.',
 	},
 	{
-		displayName: 'Period',
-		name: 'period',
-		hint: 'Choose a time zone under Filters for calendar periods. The default is UTC.',
-		description: 'Use calendar periods for reporting or a rolling window for recent activity',
-		type: 'options',
-		default: 'past_24_hours',
-		displayOptions: { show: { operation: monitoring } },
-		options: [
-			{
-				name: 'Custom Range',
-				value: 'range',
-				description: 'Choose an inclusive start and an exclusive end',
-			},
-			{
-				name: 'Last Hour',
-				value: 'past_1_hour',
-				description: 'Look back 60 minutes from execution',
-			},
-			{
-				name: 'Past 24 Hours',
-				value: 'past_24_hours',
-				description: 'Use a rolling day across midnight',
-			},
-			{
-				name: 'Past Week',
-				value: 'past_1_week',
-				description: 'Look back seven days from execution',
-			},
-			{
-				name: 'This Month',
-				value: 'this_month',
-				description: 'Start on the first day of this calendar month',
-			},
-			{ name: 'Today', value: 'today', description: 'Start at midnight in the selected time zone' },
-		],
-	},
-	...['from', 'until'].map(
-		(name): INodeProperties => ({
-			displayName: name === 'from' ? 'From (Inclusive)' : 'Until (Exclusive)',
-			name,
-			type: 'dateTime',
-			description:
-				name === 'from'
-					? 'Include events at this exact time'
-					: 'Exclude events at this time so adjacent reports do not overlap',
-			required: true,
-			default: '',
-			displayOptions: { show: { operation: monitoring, period: ['range'] } },
-		}),
-	),
-	{
-		displayName: 'Status',
-		name: 'status',
-		description: 'Limit results to entries with the selected status',
-		type: 'options',
-		default: 'failed',
-		displayOptions: { show: { operation: ['requests'] } },
-		options: [
-			{ name: 'All', value: '', description: 'Include every status in the selected scope' },
-			{
-				name: 'Cancelled',
-				value: 'cancelled',
-				description: 'Find requests that stopped before completion',
-			},
-			{ name: 'Completed', value: 'completed', description: 'Show successful requests' },
-			{
-				name: 'Failed',
-				value: 'failed',
-				description: 'Investigate errors using request IDs and error types',
-			},
-		],
-	},
-	{
-		displayName: 'Filters',
-		name: 'filters',
-		description:
-			'Combine filters to narrow the reporting scope. Leave empty for all accessible workspaces.',
-		type: 'collection',
-		placeholder: 'Add Filter',
-		default: {},
-		displayOptions: { show: { operation: monitoring } },
-		options: scope,
-	},
-	{
 		displayName: 'Filters',
 		name: 'keyFilters',
 		description: 'Combine a workspace with a name, prefix or status to narrow the list',
@@ -471,7 +348,7 @@ export const managementFields: INodeProperties[] = [
 		name: 'returnAll',
 		type: 'boolean',
 		default: false,
-		displayOptions: { show: { operation: ['transactions', 'requests', 'keys'] } },
+		displayOptions: { show: { operation: ['transactions', 'keys'] } },
 		description: 'Whether to return all results or only up to a given limit',
 	},
 	{
@@ -482,7 +359,7 @@ export const managementFields: INodeProperties[] = [
 		required: true,
 		typeOptions: { minValue: 1, maxValue: 10000 },
 		displayOptions: {
-			show: { operation: ['transactions', 'requests', 'keys'], returnAll: [false] },
+			show: { operation: ['transactions', 'keys'], returnAll: [false] },
 		},
 		description: 'Max number of results to return',
 	},

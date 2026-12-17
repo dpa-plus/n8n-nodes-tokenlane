@@ -231,7 +231,7 @@ export class Tokenlane implements INodeType {
 			{
 				name: 'tokenlaneManagementApi',
 				required: true,
-				displayOptions: { show: { resource: ['credits', 'keys', 'monitor', 'workspace'] } },
+				displayOptions: { show: { resource: ['credits', 'keys', 'workspace'] } },
 			},
 		],
 		properties: [

@@ -32,6 +32,23 @@ Tested on self-hosted n8n 3.5.8 with AI Node SDK 1.5.6.
 
 </details>
 
+## Upgrading workflows that use Monitoring
+
+The management API no longer provides period comparisons or request logs. In version 0.5.0, saved **Monitoring** steps stop with a migration message before making a request. Installing an older version cannot restore access.
+
+| Existing step | What to do |
+| --- | --- |
+| **Monitoring → Get Usage** | For current usage, select **Inference Key → Get** and read `usage.periodPicoEur`. For a workspace budget, use **Workspace → Get** and check `budget` before reading `spentPicoEur`. To compare two periods, sign in to [Activity](https://tokenlane.de/activity). |
+| **Monitoring → Get Requests** | Sign in to [Logs](https://tokenlane.de/logs) to inspect requests. There is no equivalent management-key action. |
+
+Export and back up your workflows. To locate affected nodes, run this check from a checkout of this repository. It reads a single export or an array of workflows locally, reports positions starting at 1 and exits with code 2 if a step needs review. It writes no files.
+
+```sh
+node scripts/migrate-workflow.cjs --check original.json
+```
+
+Test a copy before activating it. Update downstream expressions and error branches, especially if you enabled **Continue On Fail**. Each key has its own budget period. The current spend does not reproduce an arbitrary date range or a previous period.
+
 ## Upgrading from 0.3.x
 
 Version 0.4.0 combines AI tasks and administration in **Tokenlane**. Existing inference nodes and agent tools keep their model IDs. The separate **Tokenlane Management** node has been removed. Before upgrading, export affected workflows and keep a backup of the original JSON.
@@ -42,7 +59,7 @@ For each old management node, change only its node `type` from `@tokenlane/n8n-n
 node scripts/migrate-workflow.cjs original.json migrated.json
 ```
 
-The helper writes a new file only when it finds legacy management nodes. Keep exports private. Import into a test workflow on 0.4.0, check credential assignments and test read operations before replacing the original. Leave key changes disabled until reviewed.
+The helper writes a new file only when it finds legacy management nodes. It flags [Monitoring steps](#upgrading-workflows-that-use-monitoring) for manual review and preserves their settings. Keep exports private. Import into a test workflow, check credential assignments and test read operations before replacing the original. Leave key changes disabled until reviewed.
 
 ## Video walkthrough
 
@@ -83,7 +100,7 @@ Import an example from the repository's [examples](examples/) folder. All workfl
 - [Decisions and Switch](examples/decisions.json) — send uncertain cases to manual review.
 - [Vector search](examples/rag.json) — index three synthetic documents with BGE-M3, retrieve and rerank with a separate model. The in-memory store is for demonstration only.
 - [Personal budget](examples/budget.json) — review remaining funds with your inference key.
-- [Workspace monitoring](examples/management.json) — compare monthly usage and inspect recent failures with management credentials.
+- [Workspace budgets and active keys](examples/management.json) — check the account balance once and list active inference keys for each workspace.
 
 For examples that use built-in HTTP Request nodes, see [invoice extraction and support routing](https://github.com/dpa-plus/tokenlane-examples/tree/main/n8n).
 
@@ -119,10 +136,10 @@ The configured inference key, inputs, prompts, tool data and documents are sent 
 
 On the regular **Tokenlane** node, select **My Inference Key** under **Resource** to read the current key's limits, remaining budget and usage using the existing **Tokenlane API** credential. No organization credential is needed.
 
-For **Credit**, **Inference Key**, **Monitoring** or **Workspace**, create a separate **Tokenlane Management API** credential. Validation lists workspaces. Use a dedicated management key from your organization and restrict access to trusted workflow editors. Management keys can change inference keys on the server. **Allow Key Changes** is off by default and only controls this node. Keep reporting and provisioning credentials separate.
+For **Credit**, **Inference Key** or **Workspace**, create a separate **Tokenlane Management API** credential. Validation lists workspaces. Use a dedicated management key from your organization and restrict access to trusted workflow editors. Management keys can change inference keys on the server. **Allow Key Changes** is off by default and only controls this node. Keep reporting and provisioning credentials separate.
 
 - Inspect workspace budgets, account balance and transactions. Monetary fields ending in Picos or PicoEur use trillionths of a euro. Preserve large integer strings.
-- Compare usage with the prior period or list request metadata. Requests default to failures. Use a workspace, key and short time window to control execution size. Logs exclude prompts and responses.
+- Use **Inference Key → Get Many** to filter by workspace or status. Check `usage.periodStartsAt` before comparing current spending across keys.
 - Find inference keys by name or enter an ID manually. Renaming and disabling leave existing policies intact. Management keys cannot be targets. Management is unavailable as a direct AI Agent tool.
 
 ### Optional provisioning

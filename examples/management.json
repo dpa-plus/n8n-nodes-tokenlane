@@ -1,5 +1,5 @@
 {
-  "name": "Tokenlane · Workspace monitoring",
+  "name": "Tokenlane · Workspace budgets and active keys",
   "nodes": [
     {
       "name": "Run sample",
@@ -18,8 +18,8 @@
       "typeVersion": 1.1,
       "id": "bd9d94aa-69ee-5c89-bb27-b457633fb7f7",
       "position": [
-        245,
-        0
+        270,
+        -120
       ],
       "parameters": {
         "resource": "workspace",
@@ -27,43 +27,36 @@
       }
     },
     {
-      "name": "Spend this month",
+      "name": "Active inference keys",
       "type": "@tokenlane/n8n-nodes-tokenlane.tokenlane",
       "typeVersion": 1.1,
       "id": "2a27b290-907d-5c79-b937-9719675a3cab",
       "position": [
         555,
-        -130
+        -120
       ],
       "parameters": {
-        "resource": "monitor",
-        "operation": "usage",
-        "period": "this_month",
-        "filters": {
+        "resource": "keys",
+        "operation": "keys",
+        "returnAll": true,
+        "keyFilters": {
           "workspaceId": "={{ $json.id }}",
-          "timeZone": "Europe/Berlin"
+          "status": "active"
         }
       }
     },
     {
-      "name": "Failed requests",
+      "name": "Account balance",
       "type": "@tokenlane/n8n-nodes-tokenlane.tokenlane",
       "typeVersion": 1.1,
       "id": "ca5ef961-f70a-5c24-8b9d-cfb8788cc2fd",
       "position": [
-        555,
-        165
+        270,
+        135
       ],
       "parameters": {
-        "resource": "monitor",
-        "operation": "requests",
-        "period": "past_24_hours",
-        "status": "failed",
-        "returnAll": false,
-        "count": 20,
-        "filters": {
-          "workspaceId": "={{ $json.id }}"
-        }
+        "resource": "credits",
+        "operation": "balance"
       }
     },
     {
@@ -77,8 +70,8 @@
       ],
       "parameters": {
         "width": 840,
-        "height": 180,
-        "content": "## Workspace monitoring · Read only\nUse a separate Tokenlane Management API credential. Leave key changes disabled. Each workspace yields a monthly summary and up to 20 failed requests from the last 24 hours. An empty error branch is normal.",
+        "height": 190,
+        "content": "## Workspace budgets and active keys\nSet a Tokenlane Management API credential on the three actions. Leave Allow Key Changes off. Run once to check the account balance and list active keys in each workspace. A workspace without a budget returns null for budget. Each key has its own usage period.",
         "color": 7
       }
     }
@@ -91,6 +84,11 @@
             "node": "List workspaces",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Account balance",
+            "type": "main",
+            "index": 0
           }
         ]
       ]
@@ -99,12 +97,7 @@
       "main": [
         [
           {
-            "node": "Spend this month",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Failed requests",
+            "node": "Active inference keys",
             "type": "main",
             "index": 0
           }
