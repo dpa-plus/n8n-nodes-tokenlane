@@ -3,22 +3,34 @@
 </p>
 
 <p align="center">
-  <a href="#install-on-self-hosted-n8n"><strong>Install</strong></a> &nbsp;·&nbsp; <a href="#video-walkthrough"><strong>Video</strong></a> &nbsp;·&nbsp; <a href="#example-workflows"><strong>Workflows</strong></a> &nbsp;·&nbsp; <a href="https://www.npmjs.com/package/@tokenlane/n8n-nodes-tokenlane"><strong>npm</strong></a> &nbsp;·&nbsp; <a href="https://tokenlane.de/docs"><strong>Tokenlane docs</strong></a>
+  <a href="#install"><strong>Install</strong></a> &nbsp;·&nbsp; <a href="#video-walkthrough"><strong>Video</strong></a> &nbsp;·&nbsp; <a href="#example-workflows"><strong>Workflows</strong></a> &nbsp;·&nbsp; <a href="https://www.npmjs.com/package/@tokenlane/n8n-nodes-tokenlane"><strong>npm</strong></a> &nbsp;·&nbsp; <a href="https://tokenlane.de/docs/guides/n8n"><strong>Tokenlane docs</strong></a>
 </p>
 
 Connect an AI Agent, process a PDF or search a knowledge base with a single Tokenlane inference key. Organization reporting uses a separate management key.
 
-## Install on self-hosted n8n
+## Install
 
-1. Open **Settings → Community nodes → Install** on an instance that allows installing community packages from npm.
-2. Enter the package name below, review the source and install it.
-3. Add **Tokenlane Chat Model** to an **AI Agent** and create a **Tokenlane API** credential with a dedicated workspace key.
+[Tokenlane](https://n8n.io/integrations/tokenlane/) is a verified community package for n8n Cloud and self-hosted n8n. An instance owner or admin installs it once for the team.
+
+1. On the canvas, open **+** and search for **Tokenlane**. Under **More from the community**, select **Tokenlane** and click **Install**.
+2. To use it with an agent, open the **Chat Model** input on an **AI Agent** and choose **Tokenlane Chat Model**. The installation includes all four nodes.
+3. Create a **Tokenlane API** credential with a dedicated [inference key](https://tokenlane.de/keys) and a spending limit. Model calls incur charges.
+
+If the package is missing from search, check that [verified community nodes](https://docs.n8n.io/integrations/community-nodes/installation-and-management/install-verified-community-nodes/) are enabled. On self-hosted n8n, a timeout while fetching the community catalog can leave the list incomplete. Check the instance logs for `Error fetching from Strapi API` and retry after the catalog refreshes.
+
+<a name="install-on-self-hosted-n8n"></a>
+<details>
+<summary>Install by package name on self-hosted n8n</summary>
+
+If your instance allows installation by package name, open **Settings → Community nodes → Install**. Enter the name below, review the source and install it.
 
 ```text
 @tokenlane/n8n-nodes-tokenlane
 ```
 
-Tested on self-hosted n8n 3.5.8 with AI Node SDK 1.5.6. Community verification is pending. See the [installation guide](https://docs.n8n.io/integrations/community-nodes/installation/) for instance requirements.
+Tested on self-hosted n8n 3.5.8 with AI Node SDK 1.5.6.
+
+</details>
 
 ## Upgrading from 0.3.x
 
